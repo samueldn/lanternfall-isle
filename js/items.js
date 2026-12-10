@@ -1,0 +1,158 @@
+// ============================================================ items, weapons, pickups, chests
+const ITEM={
+  apple:{heal:2,label:'Apple',icon:'🍎',food:1},
+  mushroom:{heal:1,label:'Mushroom',icon:'🍄',food:1},
+  meat:{heal:3,label:'Meat',icon:'🍖',food:1},
+  berry:{heal:1,label:'Berries',icon:'🫐',food:1},
+  cactus:{heal:2,label:'Cactus fruit',icon:'🌵',food:1},
+  honey:{heal:4,label:'Honeycomb',icon:'🍯',food:1},
+  goldapple:{heal:30,label:'Golden apple',icon:'🌟',food:1},
+  potion:{heal:8,label:'Health potion',icon:'🧪'},
+  tonic:{label:'Stamina tonic',icon:'⚡'},
+  wood:{label:'Wood',icon:'🪵'},flint:{label:'Flint',icon:'🪨'},
+  ore:{label:'Iron ore',icon:'⛓️'},crystal:{label:'Frost crystal',icon:'💎'},
+  ember:{label:'Emberstone',icon:'🔶'},herb:{label:'Bogroot',icon:'🌿'},
+  relic:{label:'Relic',icon:'🏺'},
+};
+const FOODS=['apple','mushroom','meat','berry','cactus','honey','goldapple'];
+const MATS=['wood','flint','ore','crystal','ember','herb'];
+const FIRE_WOOD=3,FIRE_FLINT=1;
+
+const WEAPONS={
+  traveler:{name:"Traveler's Sword",kind:'sword',dmg:1,cd:0.42,reach:2.4,arc:1.4,tier:0,col:0xe2e8ef},
+  iron:{name:'Iron Sword',kind:'sword',dmg:2,cd:0.42,reach:2.5,arc:1.4,tier:1,col:0xc9d1da},
+  axe:{name:'Woodsman Axe',kind:'axe',dmg:2,cd:0.5,reach:2.3,arc:1.3,chop:2,tier:1,col:0xaab3bd},
+  spear:{name:"Hunter's Spear",kind:'spear',dmg:2,cd:0.5,reach:3.7,arc:0.75,tier:1,col:0xc9d1da},
+  daggers:{name:'Twin Daggers',kind:'dagger',dmg:1,cd:0.2,reach:2.0,arc:1.3,tier:1,col:0xe2e8ef},
+  bow:{name:'Hunting Bow',kind:'bow',dmg:2,cd:0.55,ranged:'arrow',spd:36,tier:1,col:0x8a5a33},
+  maul:{name:'Stone Maul',kind:'hammer',dmg:4,cd:0.85,reach:2.7,arc:1.9,kb:18,tier:2,col:0x8a857c},
+  cutlass:{name:'Sunreach Scimitar',kind:'sword',dmg:3,cd:0.36,reach:2.6,arc:1.6,tier:2,col:0xf2d27a},
+  crystalfangs:{name:'Crystal Fangs',kind:'dagger',dmg:2,cd:0.2,reach:2.1,arc:1.3,elem:'frost',tier:3,col:0xbff2ff},
+  frostbrand:{name:'Frostbrand',kind:'sword',dmg:3,cd:0.42,reach:2.6,arc:1.5,elem:'frost',tier:3,col:0x9fe6ff},
+  emberblade:{name:'Ember Blade',kind:'sword',dmg:3,cd:0.42,reach:2.6,arc:1.5,elem:'fire',tier:3,col:0xff7a2a},
+  thornreaver:{name:'Thornreaver',kind:'axe',dmg:5,cd:0.5,reach:2.6,arc:1.5,chop:3,tier:4,col:0x6fbf4a},
+  sunsplitter:{name:'Sunsplitter',kind:'hammer',dmg:7,cd:0.8,reach:3.0,arc:2.0,kb:24,tier:4,col:0xffd166},
+  frostfang:{name:'Frostfang',kind:'spear',dmg:5,cd:0.48,reach:4.1,arc:0.85,elem:'frost',tier:4,col:0xbff2ff},
+  mirestaff:{name:'Mire Staff',kind:'staff',dmg:3,cd:0.6,ranged:'poison',spd:24,splash:3,tier:4,col:0x8fd14f},
+  starstaff:{name:'Starfall Staff',kind:'staff',dmg:4,cd:0.62,ranged:'star',spd:30,splash:3.5,tier:4,col:0xc9b8ff},
+  stormbow:{name:'Stormcaller Bow',kind:'bow',dmg:3,cd:0.6,ranged:'arrow',spd:44,multi:3,tier:4,col:0x9ff6ff},
+  moonblade:{name:'Moonlit Greatsword',kind:'great',dmg:6,cd:0.7,reach:3.2,arc:1.8,kb:14,tier:4,col:0xdfe8ff},
+};
+const TIER_COL=['#e6e6e6','#7ee07e','#6fb6ff','#c48cff','#ffc94a'];
+const TIER_NAME=['Common','Uncommon','Rare','Epic','Legendary'];
+const wName=(id,lvl=0)=>`<span style="color:${TIER_COL[WEAPONS[id].tier]}">${WEAPONS[id].name}${lvl?' +'+lvl:''}</span>`;
+const UPGRADE_COST=[{mat:'ore',n:3,coins:15},{mat:'crystal',n:3,coins:35},{mat:'ember',n:3,coins:60}];
+
+function makeWeaponMesh(id){
+  const W=WEAPONS[id],g=new THREE.Group(),blade=M(W.col),dark=M(0x3b2f2a),gold=M(0xc9a227),wood=M(0x7a5236);
+  const add=(geo,mat,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);return m;};
+  switch(W.kind){
+    case 'sword':add(new THREE.BoxGeometry(0.07,0.95,0.025),blade,0,-0.6,0);add(new THREE.BoxGeometry(0.26,0.05,0.08),gold,0,-0.1,0);break;
+    case 'great':add(new THREE.BoxGeometry(0.13,1.5,0.03),blade,0,-0.9,0);add(new THREE.BoxGeometry(0.4,0.07,0.1),gold,0,-0.12,0);break;
+    case 'dagger':add(new THREE.BoxGeometry(0.06,0.5,0.02),blade,0,-0.35,0);add(new THREE.BoxGeometry(0.18,0.04,0.06),dark,0,-0.08,0);break;
+    case 'axe':add(new THREE.CylinderGeometry(0.04,0.04,1.0,5),wood,0,-0.4,0);add(new THREE.BoxGeometry(0.05,0.32,0.36),blade,0,-0.8,0.16);break;
+    case 'spear':add(new THREE.CylinderGeometry(0.035,0.035,2.0,5),wood,0,-0.5,0);add(new THREE.ConeGeometry(0.08,0.36,5),blade,0,-1.65,0,Math.PI);break;
+    case 'hammer':add(new THREE.CylinderGeometry(0.045,0.045,1.1,5),wood,0,-0.45,0);add(new THREE.BoxGeometry(0.3,0.3,0.55),blade,0,-0.95,0);break;
+    case 'bow':{const b=add(new THREE.TorusGeometry(0.6,0.035,4,12,Math.PI),blade,0,-0.15,0);b.rotation.set(0,Math.PI/2,Math.PI/2);
+      add(new THREE.BoxGeometry(0.01,1.2,0.01),MG(0xeeeeee),0,-0.15,-0.0);break;}
+    case 'staff':add(new THREE.CylinderGeometry(0.04,0.05,1.7,5),wood,0,-0.45,0);add(new THREE.IcosahedronGeometry(0.16,0),new THREE.MeshBasicMaterial({color:W.col}),0,-1.35,0);break;
+  }
+  if(W.elem){const e=new THREE.Mesh(new THREE.IcosahedronGeometry(0.06,0),MG(W.elem==='fire'?0xffb347:0xbff2ff));e.position.y=-0.2;g.add(e);}
+  return g;
+}
+
+// ------------------------------------------------------------ pickups
+const pickGeo={apple:new THREE.IcosahedronGeometry(0.24,1),cap:new THREE.ConeGeometry(0.28,0.22,6),stem:new THREE.CylinderGeometry(0.07,0.09,0.25,5),meat:new THREE.DodecahedronGeometry(0.25,0),
+  stick:new THREE.CylinderGeometry(0.06,0.07,0.9,5),flint:new THREE.DodecahedronGeometry(0.18,0),berry:new THREE.IcosahedronGeometry(0.1,0),oct:new THREE.OctahedronGeometry(0.22,0),
+  leaf:new THREE.ConeGeometry(0.07,0.45,4),bottle:new THREE.CylinderGeometry(0.12,0.16,0.32,6),cork:new THREE.CylinderGeometry(0.06,0.06,0.1,5)};
+const pickMat={apple:M(0xe0342a),cap:M(0xd94a3a),stem:M(0xf2e6cf),meat:M(0xa0522d),bone:M(0xf5efe0),wood:M(0x8a5a33),flint:M(0x3d424c),flint2:M(0x9aa3ad),
+  berry:M(0x4a5ad8),cactus:M(0xff6fa8),honey:MU(0xffb627,0x553300),gold:MU(0xffd34d,0x8a6a00),ore:M(0x6d6a66),ore2:M(0xd98a4a),crystal:MU(0x9fe6ff,0x2a7f9a),
+  ember:MU(0xff6a1a,0x992200),herb:M(0x5cae4a),potion:MU(0xff4d6d,0x661020),tonic:MU(0xffe14d,0x665500),relic:MU(0xe8c25a,0x6a4a00)};
+function pickupModel(type){
+  const g=new THREE.Group(),add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};
+  switch(type){
+    case 'apple':add(pickGeo.apple,pickMat.apple);break;
+    case 'goldapple':add(pickGeo.apple,pickMat.gold).scale.setScalar(1.2);break;
+    case 'mushroom':add(pickGeo.stem,pickMat.stem,0,-0.05);add(pickGeo.cap,pickMat.cap,0,0.12);break;
+    case 'wood':{const a=add(pickGeo.stick,pickMat.wood);a.rotation.z=Math.PI/2;const b=add(pickGeo.stick,pickMat.wood,0,0.08);b.rotation.set(0,1.1,Math.PI/2);break;}
+    case 'flint':add(pickGeo.flint,pickMat.flint).scale.set(1.2,0.7,1);add(pickGeo.flint,pickMat.flint2,0.2,0,0.1).scale.setScalar(0.45);break;
+    case 'meat':add(pickGeo.meat,pickMat.meat);add(pickGeo.stem,pickMat.bone,0.28).rotation.z=Math.PI/2;break;
+    case 'berry':for(let i=0;i<5;i++)add(pickGeo.berry,pickMat.berry,Math.cos(i*1.3)*0.12,(i%2)*0.08,Math.sin(i*1.3)*0.12);break;
+    case 'cactus':add(pickGeo.apple,pickMat.cactus).scale.set(0.8,1.1,0.8);break;
+    case 'honey':add(pickGeo.flint,pickMat.honey).scale.set(1.4,0.9,1.4);break;
+    case 'ore':add(pickGeo.flint,pickMat.ore).scale.set(1.5,1,1.3);add(pickGeo.berry,pickMat.ore2,0.15,0.1,0.1);add(pickGeo.berry,pickMat.ore2,-0.1,0.12,-0.05);break;
+    case 'crystal':add(pickGeo.oct,pickMat.crystal).scale.set(0.8,1.6,0.8);add(pickGeo.oct,pickMat.crystal,0.18,-0.05,0).scale.set(0.4,0.9,0.4);break;
+    case 'ember':add(pickGeo.flint,pickMat.ember).scale.setScalar(1.3);break;
+    case 'herb':for(let i=0;i<3;i++){const l=add(pickGeo.leaf,pickMat.herb,Math.cos(i*2.1)*0.08,0,Math.sin(i*2.1)*0.08);l.rotation.set(Math.sin(i*2.1)*0.4,0,-Math.cos(i*2.1)*0.4);}break;
+    case 'potion':add(pickGeo.bottle,pickMat.potion);add(pickGeo.cork,pickMat.wood,0,0.2);break;
+    case 'tonic':add(pickGeo.bottle,pickMat.tonic);add(pickGeo.cork,pickMat.wood,0,0.2);break;
+    case 'relic':add(pickGeo.oct,pickMat.relic).scale.set(1.3,1.8,1.3);break;
+  }
+  return g;
+}
+const pickups=[];
+function addPickup(type,x,z,respawn=true,extra){
+  const y=heightAt(x,z),m=pickupModel(type);
+  m.position.set(x,y+0.3,z);m.visible=false;scene.add(m);
+  const p={type,x,z,y,m,taken:false,respawn,bob:rand()*6,near:false,...(extra||{})};pickups.push(p);return p;
+}
+function removePickup(it){scene.remove(it.m);const i=pickups.indexOf(it);if(i>=0)pickups.splice(i,1);}
+{
+  const okGround=(x,z)=>heightAt(x,z)>1.1&&!nearSite(x,z,0)&&!lavaAt(x,z);
+  const around=(o,r0,r1)=>{const a=rand()*TAU,r=rr(r0,r1);return [o.x+Math.cos(a)*r,o.z+Math.sin(a)*r];};
+  for(const t of appleTrees){for(let k=0;k<2;k++){const [x,z]=around(t,1.2,2.2);if(okGround(x,z))addPickup('apple',x,z);}}
+  const leafy=treeList.filter(t=>t.kind==='round'||t.kind==='pine'||t.kind==='willow'||t.kind==='snowpine');
+  for(let k=0;k<520;k++){const t=pick(leafy);const [x,z]=around(t,1.2,3);if(okGround(x,z))addPickup('mushroom',x,z);}
+  for(let k=0;k<650;k++){const t=pick(treeList);if(t.kind==='cactus')continue;const [x,z]=around(t,1.3,3.2);if(okGround(x,z))addPickup('wood',x,z);}
+  for(let k=0;k<380;k++){const rk=pick(rockList);const [x,z]=around(rk,Math.max(rk.sx,rk.sz)+0.5,Math.max(rk.sx,rk.sz)+1.5);if(okGround(x,z))addPickup('flint',x,z);}
+  for(const b of bushList){if(rand()<0.75){const [x,z]=around(b,0.9,1.4);if(okGround(x,z))addPickup('berry',x,z);}}
+  const cacti=treeList.filter(t=>t.kind==='cactus');
+  for(let k=0;k<Math.min(260,cacti.length);k++){const t=pick(cacti);const [x,z]=around(t,0.9,1.6);if(okGround(x,z))addPickup('cactus',x,z);}
+  const rockBy=b=>rockList.filter(r=>r.biome===b);
+  const highRocks=rockList.filter(r=>r.y>20||r.biome==='frost'||r.biome==='forest');
+  for(let k=0;k<240&&highRocks.length;k++){const rk=pick(highRocks);const [x,z]=around(rk,Math.max(rk.sx,rk.sz)+0.4,Math.max(rk.sx,rk.sz)+1.4);if(okGround(x,z))addPickup('ore',x,z);}
+  const fr=rockBy('frost');for(let k=0;k<160&&fr.length;k++){const rk=pick(fr);const [x,z]=around(rk,Math.max(rk.sx,rk.sz)+0.4,Math.max(rk.sx,rk.sz)+1.4);if(okGround(x,z))addPickup('crystal',x,z);}
+  const er=rockBy('ember');for(let k=0;k<160&&er.length;k++){const rk=pick(er);const [x,z]=around(rk,Math.max(rk.sx,rk.sz)+0.4,Math.max(rk.sx,rk.sz)+1.4);if(okGround(x,z))addPickup('ember',x,z);}
+  for(let k=0,t=0;k<240&&t<20000;t++){const x=rr(-HALF,HALF),z=rr(-HALF,HALF);if(biomeAt(x,z)!=='marsh')continue;const h=heightAt(x,z);if(h<0.3||h>8||nearSite(x,z,0))continue;addPickup('herb',x,z);k++;}
+  // a few close to the start so the first fire is reachable
+  let w=0,f=0;for(let k=0;k<600&&(w<5||f<2);k++){const a=rand()*TAU,r=rr(34,60),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!okGround(x,z))continue;if(w<5){addPickup('wood',x,z);w++;}else{addPickup('flint',x,z);f++;}}
+}
+
+// ------------------------------------------------------------ chests
+const chests=[];
+const CHEST_POOL=[['iron','axe','spear','daggers','bow'],['iron','axe','spear','daggers','bow','maul','cutlass'],['maul','cutlass','crystalfangs','frostbrand','emberblade']];
+function makeChest(x,z,tier){
+  const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rand()*TAU;
+  const wood=M(tier>=2?0x5a3b6a:0x7a4e2a),trim=M(tier>=2?0xc9b8ff:0xd9a83a);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.6,0.8),wood);base.position.y=0.3;g.add(base);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(1.24,0.1,0.84),trim);band.position.y=0.45;g.add(band);
+  const lid=new THREE.Group();lid.position.set(0,0.6,-0.4);g.add(lid);
+  const lm=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.3,0.8),wood);lm.position.set(0,0.15,0.4);lid.add(lm);
+  const lock=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.2,0.06),trim);lock.position.set(0,0.05,0.82);lid.add(lock);
+  g.visible=false;scene.add(g);addCollider(x,z,0.7,y+0.9);
+  const c={x,z,y,g,lid,tier,opened:false,near:false,biome:biomeAt(x,z)};chests.push(c);return c;
+}
+for(const L of landmarkDefs){const a=rand()*TAU;makeChest(L.x+Math.cos(a)*7,L.z+Math.sin(a)*7,2);}
+for(const c of campDefs){if(rand()<0.6){const a=rand()*TAU;makeChest(c.x+Math.cos(a)*5,c.z+Math.sin(a)*5,c.r>380?1:0);}}
+for(let k=0,t=0;k<55&&t<9000;t++){const x=rr(-HALF+40,HALF-40),z=rr(-HALF+40,HALF-40),h=heightAt(x,z);if(h<1.5||h>45||nearSite(x,z,6)||lavaAt(x,z)||slopeAt(x,z)>0.7)continue;
+  if(chests.some(c=>Math.hypot(c.x-x,c.z-z)<60))continue;makeChest(x,z,Math.hypot(x,z)>450?1:0);k++;}
+const BIOME_MAT={meadow:'flint',forest:'ore',desert:'ore',marsh:'herb',frost:'crystal',ember:'ember'};
+function giveWeapon(p,id,quiet){
+  if(p.weapons.some(w=>w.id===id)){p.coins+=20;if(!quiet)toast(p,`You already have ${wName(id)} · +20 🪙 instead`);return false;}
+  p.weapons.push({id,lvl:0});if(!quiet)toast(p,`New weapon: ${wName(id)}!<br><span style="font-size:14px">${TIER_NAME[WEAPONS[id].tier]} · switch with <b>${keyLabel(p,'swap')}</b></span>`,3.6);
+  return true;
+}
+function openChest(p,c){
+  c.opened=true;c.lid.rotation.x=-1.9;
+  burst(c.x,c.y+1,c.z,c.tier>=2?0xc9b8ff:0xffd166,22,5,0.9);
+  const coins=ri(8,20)*(c.tier+1);p.coins+=coins;const got=[`${coins} 🪙`];
+  const give=(t,n)=>{p.inv[t]=(p.inv[t]||0)+n;got.push(`${n} ${ITEM[t].icon}`);};
+  if(rand()<0.55+c.tier*0.15)give('potion',1);
+  if(rand()<0.3)give('tonic',1);
+  if(rand()<0.6)give(BIOME_MAT[c.biome],ri(1,3));
+  if(rand()<0.35)give(pick(['honey','meat','apple','berry']),ri(1,2));
+  if(c.tier>=2&&rand()<0.25)give('goldapple',1);
+  stats.chests++;
+  toast(p,`Chest opened! ${got.join(' · ')}`,3);
+  if(rand()<0.3+c.tier*0.25){const id=pick(CHEST_POOL[Math.min(2,c.tier)]);setTimeout(()=>giveWeapon(p,id),1200);}
+}
