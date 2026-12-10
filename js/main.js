@@ -27,8 +27,10 @@ function applySky(){
   const tc=tintCol[tintBiome];if(tc)sky.lerp(tc,0.35*dl);
   scene.background.copy(sky);scene.fog.color.copy(sky);
   sun.position.set(Math.cos(a)*100,Math.sin(a)*100,35);sun.intensity=2.7*dl;
+  sunDir.copy(sun.position).normalize();
   moon.position.set(-Math.cos(a)*100,-Math.sin(a)*100,-30);moon.intensity=0.9*(1-dl);
-  hemi.intensity=0.55+1.0*dl;
+  rim.position.set(-Math.cos(a)*70,48,-35);rim.intensity=0.45+0.4*dl;
+  hemi.intensity=0.58+1.0*dl;
 }
 function clockText(){const h=Math.floor(tod*24),m=Math.floor((tod*24-h)*60);const ic=(tod>0.23&&tod<0.77)?'☀':'☾';return `${ic} Day ${day} · ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;}
 
@@ -68,9 +70,11 @@ function update(dt,t){
   const inputs=[readInput(0),readInput(1)];
   players.forEach((p,i)=>updatePlayer(p,inputs[i],dt));
   {const a=players[0].pos,b=players[1].pos,dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz);if(d<0.9&&d>1e-3&&Math.abs(a.y-b.y)<1.5){const s=(0.9-d)/2/d;a.x+=dx*s;a.z+=dz*s;b.x-=dx*s;b.z-=dz*s;}}
-  for(const e of enemies)updateEnemy(e,dt);
+  for(const e of enemies)updateEnemy(e,dt,t);
   updateProjs(dt);
   updateQuests();
+  updateNPCs(dt,t);
+  updateWildlife(dt,t);
   biomeT-=dt;if(biomeT<=0){biomeT=1;for(const p of players){const b=WATER-heightAt(p.pos.x,p.pos.z)>3?p.biome:biomeAt(p.pos.x,p.pos.z);if(b!==p.biome){p.biome=b;banner(p,BIOME_NAME[b]);}}
     tintBiome=biomeAt((players[0].pos.x+players[1].pos.x)/2,(players[0].pos.z+players[1].pos.z)/2);}
   for(const L of lanterns){
@@ -89,6 +93,7 @@ function update(dt,t){
   for(const it of pickups){if(it.taken||!it.near)continue;it.m.position.y=it.y+0.3+Math.sin(t*2.5+it.bob)*0.08;it.m.rotation.y+=dt;}
   for(const c of clouds){c.position.x+=dt*2.2;if(c.position.x>HALF+60)c.position.x=-HALF-60;}
   updateParts(dt);
+  updateVFX(dt);
   if(players.every(p=>p.downed)){wipeT+=dt;
     if(wipeT>1.0&&wipeT-dt<=1.0){fadeEl.textContent='You both fell… returning to your save point';fadeEl.style.opacity=1;}
     if(wipeT>2.2){respawnTeam();wipeT=0;setTimeout(()=>{fadeEl.style.opacity=0;},200);toastAll(checkpoint.name==='where you woke up'?'Back in Hearthmoor. Light campfires to set closer save points!':`Back at ${checkpoint.name}. Eat something and try again!`,3.5);}
@@ -107,6 +112,8 @@ function frame(now){
     orbit+=dt*0.05;const cam=cams[0];cam.position.set(Math.cos(orbit)*230,110,Math.sin(orbit)*230);cam.lookAt(0,10,0);
     cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);renderer.render(scene,cam);
     players.forEach(p=>animPlayer(p,dt,t));
+    updateNPCs(dt,t);
+    updateWildlife(dt,t);
     return;
   }
   players.forEach((p,i)=>{animPlayer(p,dt,t);if(!paused)updateCam(p,cams[i],dt,false);});
@@ -117,6 +124,6 @@ function frame(now){
 }
 cull();
 requestAnimationFrame(frame);
-window.__game={players,lanterns,enemies,bosses,campfires,heightAt,treeList,pickups,chests,npcs,QUESTS,villageDefs,landmarkDefs,lairDefs,biomeAt,get checkpoint(){return checkpoint},renderer,scene,cams,update,updateHUD,cull,
+window.__game={players,lanterns,enemies,bosses,campfires,heightAt,treeList,pickups,chests,npcs,birds,critters,QUESTS,villageDefs,landmarkDefs,lairDefs,biomeAt,get checkpoint(){return checkpoint},renderer,scene,cams,update,updateHUD,cull,
   get tod(){return tod},set tod(v){tod=v},startGame};
 document.getElementById('loading')?.remove();

@@ -42,19 +42,119 @@ const SHOPS={
   ember:[{item:'potion',price:14},{item:'ember',price:14},{weapon:'maul',price:60},{weapon:'emberblade',price:120},{upgrade:true}],
 };
 const npcs=[];
+const NPC_STYLES={
+  hearth:{main:0x5f4688,acc:0xf2e3c2,hair:0xd9d9d9,opts:{style:'elder',robe:true,eyeCol:0x3c4b6e},prop:'staff'},
+  forest:{main:0x366435,acc:0x7d5a3b,hair:0x52341e,opts:{style:'ranger',eyeCol:0x2d5e3a},prop:'bow'},
+  desert:{main:0xd89f3c,acc:0x8a2c24,hair:0x1c171e,opts:{style:'desert',robe:true,skin:0xd8a378,eyeCol:0x3b2416},prop:null},
+  marsh:{main:0x3f4f38,acc:0x8d5ea3,hair:0x2a252d,opts:{style:'witch',robe:true,eyeCol:0x4b7d3a},prop:'mirestaff'},
+  frost:{main:0x2d4e7d,acc:0xeef3f8,hair:0xdcc26c,opts:{style:'jarl',eyeCol:0x3c7aa8},prop:'spear'},
+  ember:{main:0x7a3022,acc:0x4a3b34,hair:0x221a18,opts:{style:'smith',skin:0xdeb18c,eyeCol:0x663118},prop:'maul'},
+};
 function initNPCs(){
-  const pal=[[0x6a4c93,0xf2e6cf,0xbdbdbd],[0x3f6a3a,0x8a6440,0x5a3b22],[0xd9a441,0x7a2e22,0x1d1a22],[0x4a5a3a,0x9a6aa8,0x2a2a2a],[0x2b4c7e,0xeef3f8,0xd8c870],[0x7a2e22,0x3a3330,0x1d1a22]];
+  const shopCol=[0x8c6438,0x4c6b42,0xc48b44,0x5a6e4c,0x4c6a88,0x7a4234];
   villageDefs.forEach((v,i)=>{
     for(const role of ['quest','shop']){
-      const c=pal[i%pal.length],m=makeHero(role==='quest'?c[0]:0x8a6a3a,role==='quest'?c[1]:0x3a5a3a,c[2]);m.weapon.visible=false;
+      let m,styleName;
+      if(role==='quest'){
+        const st=NPC_STYLES[v.id]||NPC_STYLES.hearth;
+        styleName=st.opts.style;
+        m=makeHero(st.main,st.acc,st.hair,st.opts);
+        if(st.prop){
+          if(st.prop==='staff'){
+            const sg=new THREE.Group();sg.rotation.x=0.92;
+            const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.044,1.85,6),MS(0x6d4a2d,0.85,0.04));pole.position.y=0.05;sg.add(pole);
+            const orb=new THREE.Mesh(new THREE.OctahedronGeometry(0.13,0),MSU(0xffe08a,0.2,0.2,0xffb84a,0.75));orb.position.y=1.02;sg.add(orb);
+            m.weapon.add(sg);m.weapon.visible=true;
+          } else {
+            m.weapon.add(makeWeaponMesh(st.prop));m.weapon.visible=true;
+          }
+        } else m.weapon.visible=false;
+      } else {
+        styleName='trader';
+        m=makeHero(shopCol[i%shopCol.length],0xd9b36c,0x4a3525,{style:'trader',eyeCol:0x3b2c20});
+        m.weapon.visible=false;
+      }
       const ox=role==='quest'?-5:5,oz=role==='quest'?4:-4,x=v.x+ox,z=v.z+oz,y=heightAt(x,z);
-      m.root.position.set(x,y,z);m.root.rotation.y=Math.atan2(v.x-x,v.z-z);scene.add(m.root);addCollider(x,z,0.5,y+2);
-      const mark=textSprite(role==='quest'?'!':'🪙',role==='quest'?'#ffd166':'#ffe9a8',role==='quest'?90:60);mark.scale.set(1.3,1.3,1);mark.position.set(x,y+2.6,z);scene.add(mark);
-      npcs.push({role,v,name:role==='quest'?GIVERS[v.id]:TRADERS[v.id],x,z,y,m,mark,shopIdx:[0,0],markTxt:''});
+      const baseYaw=Math.atan2(v.x-x,v.z-z);
+      m.root.position.set(x,y,z);m.root.rotation.y=baseYaw;scene.add(m.root);addCollider(x,z,0.5,y+2);
+      const shadow=makeShadow(0.6);updateShadow(shadow,x,y,z,0.6,false);
+      const mark=textSprite(role==='quest'?'!':'🪙',role==='quest'?'#ffd166':'#ffe9a8',role==='quest'?90:60);mark.scale.set(1.3,1.3,1);mark.position.set(x,y+2.7,z);scene.add(mark);
+      npcs.push({role,v,name:role==='quest'?GIVERS[v.id]:TRADERS[v.id],style:styleName,x,z,y,baseYaw,yaw:baseYaw,headYaw:0,headPitch:0,waveT:0,talkT:0,phase:rand()*TAU,m,shadow,mark,shopIdx:[0,0],markTxt:''});
     }
   });
 }
-function setMark(n,txt,col){if(n.markTxt===txt)return;n.markTxt=txt;scene.remove(n.mark);n.mark=textSprite(txt,col,txt==='🪙'?60:90);n.mark.scale.set(1.3,1.3,1);n.mark.position.set(n.x,n.y+2.6,n.z);scene.add(n.mark);}
+function updateNPCs(dt,t){
+  for(const n of npcs){
+    let nearP=null,bestD=1e9;
+    for(const p of players){const d=Math.hypot(p.pos.x-n.x,p.pos.z-n.z);if(d<bestD){bestD=d;nearP=p;}}
+    const vis=bestD<140;
+    n.m.root.visible=vis;n.mark.visible=vis;n.shadow.visible=vis;
+    if(!vis)continue;
+    n.talkT=Math.max(0,n.talkT-dt);
+    const m=n.m,k=1-Math.exp(-7*dt),breath=Math.sin(t*2.1+n.phase);
+    const sway=Math.sin(t*0.9+n.phase*1.7);
+
+    // smoothly face approaching players
+    let tgtYaw=n.baseYaw,tgtHeadYaw=Math.sin(t*0.55+n.phase)*0.22,tgtHeadPitch=0;
+    if(nearP&&bestD<13){
+      const toP=Math.atan2(nearP.pos.x-n.x,nearP.pos.z-n.z);
+      if(bestD<7.5)tgtYaw=toP;
+      tgtHeadYaw=clamp(angleDiff(n.yaw,toP),-0.72,0.72);
+      tgtHeadPitch=clamp(-((nearP.pos.y+1.55)-(n.y+1.6))/Math.max(2,bestD),-0.3,0.3);
+    }
+    n.yaw+=angleDiff(n.yaw,tgtYaw)*Math.min(1,4.5*dt);
+    n.headYaw=lerp(n.headYaw,tgtHeadYaw,k);
+    n.headPitch=lerp(n.headPitch,tgtHeadPitch,k);
+
+    m.root.rotation.y=n.yaw;
+    m.pelvis.position.y=0.74+breath*0.012;
+    m.pelvis.rotation.z=sway*0.025;
+    m.torso.rotation.x=0.02+breath*0.02;
+    m.torso.rotation.y=n.headYaw*0.32;
+    m.torso.rotation.z=-sway*0.02;
+    m.head.rotation.y=n.headYaw*0.68;
+    m.head.rotation.x=n.headPitch+Math.sin(t*5.5+n.phase)*0.06*(n.talkT>0?1:0);
+
+    // waving when player approaches with active/ready quest, or gesturing while talking
+    const wantsWave=nearP&&bestD<9.5&&bestD>2.6&&(n.markTxt==='!'||n.markTxt==='?');
+    let armLX=-0.08,armRX=-0.08,armLZ=0.1,armRZ=-0.1,elL=-0.22,elR=-0.22;
+    if(n.style==='elder'||n.style==='witch'||n.style==='jarl'){
+      armRX=-0.45;elR=-0.55;
+    } else if(n.style==='smith'){
+      const tap=Math.sin(t*3.2+n.phase);
+      armRX=-0.55+Math.max(0,tap)*0.32;elR=-0.75-Math.max(0,tap)*0.35;
+    }
+    if(n.talkT>0){
+      const g=Math.sin(t*9+n.phase);
+      armLX=-0.85+g*0.35;elL=-0.85+g*0.2;armLZ=0.22+g*0.1;
+      if(!m.weapon.visible){armRX=-0.75-g*0.3;elR=-0.8-g*0.2;armRZ=-0.2;}
+    } else if(wantsWave){
+      const wv=Math.sin(t*8.5+n.phase);
+      armLX=-2.55;armLZ=0.32+wv*0.28;elL=-0.42+wv*0.22;
+    }
+    m.armL.rotation.x=lerp(m.armL.rotation.x,armLX,k);
+    m.armR.rotation.x=lerp(m.armR.rotation.x,armRX,k);
+    m.armL.rotation.z=lerp(m.armL.rotation.z,armLZ,k);
+    m.armR.rotation.z=lerp(m.armR.rotation.z,armRZ,k);
+    m.elbowL.rotation.x=lerp(m.elbowL.rotation.x,elL,k);
+    m.elbowR.rotation.x=lerp(m.elbowR.rotation.x,elR,k);
+    m.kneeL.rotation.x=0.05;m.kneeR.rotation.x=0.05;
+
+    // gentle breeze on NPC capes & scarves
+    const breeze=0.1+Math.sin(t*2.1+n.phase)*0.06;
+    if(m.capeSegs.length){
+      m.capeSegs[0].rotation.x=breeze;
+      m.capeSegs[1].rotation.x=breeze*0.7+Math.sin(t*3.2+n.phase)*0.06;
+      m.capeSegs[2].rotation.x=breeze*0.5+Math.sin(t*3.2-0.8+n.phase)*0.08;
+    }
+    if(m.scarfSegs.length){
+      m.scarfSegs[0].rotation.x=breeze+0.08;
+      m.scarfSegs[1].rotation.x=breeze+Math.sin(t*3.5+n.phase)*0.09;
+    }
+    updateShadow(n.shadow,n.x,n.y,n.z,0.6,false);
+  }
+}
+function setMark(n,txt,col){if(n.markTxt===txt)return;n.markTxt=txt;scene.remove(n.mark);n.mark=textSprite(txt,col,txt==='🪙'?60:90);n.mark.scale.set(1.3,1.3,1);n.mark.position.set(n.x,n.y+2.7,n.z);scene.add(n.mark);}
 function questsOf(vid){return QUESTS.filter(q=>q.v===vid);}
 function countBoth(type){return players.reduce((s,p)=>s+(p.inv[type]||0),0);}
 function questProgress(q){
@@ -105,12 +205,13 @@ function updateQuests(){
     if(n.role==='shop'){setMark(n,'🪙','#ffe9a8');continue;}
     const list=questsOf(n.v.id),ready=list.find(q=>q.state==='active'&&questDone(q)),av=list.find(q=>q.state==='avail');
     if(ready)setMark(n,'?','#7dffb0');else if(av)setMark(n,'!','#ffd166');else setMark(n,'…','#b9b4a6');
-    n.mark.position.y=n.y+2.6+Math.sin(performance.now()/300)*0.12;
+    n.mark.position.y=n.y+2.7+Math.sin(performance.now()/300)*0.12;
   }
 }
 // interaction with an NPC: returns the prompt html
 function npcPrompt(p,n,inp){
   const key=keyLabel(p,'interact'),sw=keyLabel(p,'swap');
+  if(inp.interactPressed)n.talkT=1.8;
   if(n.role==='quest'){
     const list=questsOf(n.v.id),ready=list.find(q=>q.state==='active'&&questDone(q)),av=list.find(q=>q.state==='avail'),act=list.find(q=>q.state==='active');
     if(ready){if(inp.interactPressed)completeQuest(ready);return `<b>${key}</b> Hand in “${ready.title}” to ${n.name}`;}

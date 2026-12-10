@@ -192,3 +192,211 @@ for(const d of lanternDefs){
   lanterns.push({...d,y,g,crystal,crystalMat,beamMat,plates,lit:false,fire,hintT:0});
 }
 for(const f of wildFireDefs)makeCampfire(f.x,f.z,f.name);
+
+// ------------------------------------------------------------ ambient wildlife (birds, rabbits, deer)
+const birds=[],critters=[];
+{
+  let wSeed=918273;
+  const wr=()=>((wSeed=(wSeed*16807)%2147483647)-1)/2147483646;
+  const wrr=(a,b)=>a+wr()*(b-a);
+  const add=(geo,mat,x,y,z,par,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);par.add(m);return m;};
+
+  // soaring birds (gulls & hawks with 2-segment articulated wings)
+  const gullM=MS(0xf4f6f8,0.75,0.02),hawkM=MS(0x6e4e35,0.82,0.02),tipM=MS(0x2e2a2c,0.8,0.02),beakM=MS(0xe6a632,0.5,0.05);
+  for(let i=0;i<18;i++){
+    const coastal=i<8;
+    const mat=coastal?gullM:hawkM;
+    const g=new THREE.Group();g.rotation.order='YXZ';
+    add(new THREE.CapsuleGeometry(0.11,0.36,4,7),mat,0,0,0,g,Math.PI/2);
+    add(new THREE.SphereGeometry(0.1,7,6),mat,0,0.04,0.24,g);
+    add(new THREE.ConeGeometry(0.036,0.12,4),beakM,0,0.02,0.36,g,Math.PI/2);
+    add(new THREE.BoxGeometry(0.22,0.02,0.28),tipM,0,0.02,-0.32,g,0.08);
+    const wgs=[];
+    for(const sx of [-1,1]){
+      const wIn=new THREE.Group();wIn.position.set(sx*0.08,0.04,0.04);g.add(wIn);
+      add(new THREE.BoxGeometry(0.46,0.026,0.22),mat,sx*0.23,0,-0.02,wIn);
+      const wOut=new THREE.Group();wOut.position.set(sx*0.46,0,-0.02);wIn.add(wOut);
+      add(new THREE.BoxGeometry(0.44,0.02,0.16),tipM,sx*0.22,0,-0.04,wOut,0,-sx*0.18,0);
+      wgs.push({in:wIn,out:wOut,sx});
+    }
+    const v=villageDefs[i%villageDefs.length];
+    const cx=coastal?Math.cos(i*0.8)*520:v.x+wrr(-60,60),cz=coastal?Math.sin(i*0.8)*520:v.z+wrr(-60,60);
+    const rad=wrr(35,85),ang=wr()*TAU,alt=wrr(22,42),spd=wrr(0.18,0.3)*(wr()<0.5?1:-1);
+    const sc=coastal?1.0:1.25;g.scale.setScalar(sc);
+    scene.add(g);
+    birds.push({g,wgs,cx,cz,rad,ang,alt,spd,phase:wr()*TAU,flapT:wr()*6});
+  }
+
+  // hopping meadow & forest rabbits
+  const rCols=[0xcbb59d,0x9a7d65,0xe6dfd5,0x7d6552];
+  const rWhite=MS(0xf7f5f0,0.9,0),rEye=MS(0x181418,0.12,0.1),rPink=MS(0xe8a8a8,0.75,0);
+  for(let k=0,tries=0;k<24&&tries<2000;tries++){
+    const a=wr()*TAU,r=wrr(22,260),x=Math.cos(a)*r,z=Math.sin(a)*r,h=heightAt(x,z);
+    const b=biomeAt(x,z);if(h<1.6||h>26||(b!=='meadow'&&b!=='forest')||slopeAt(x,z)>0.55)continue;
+    const fur=MS(rCols[k%rCols.length],0.9,0);
+    const g=new THREE.Group();g.rotation.order='YXZ';
+    const body=new THREE.Group();body.position.y=0.22;g.add(body);
+    add(new THREE.SphereGeometry(0.18,9,8),fur,0,0,0,body).scale.set(0.95,0.88,1.25);
+    add(new THREE.SphereGeometry(0.085,7,6),rWhite,0,0.03,-0.22,body);
+    const head=new THREE.Group();head.position.set(0,0.12,0.18);body.add(head);
+    add(new THREE.SphereGeometry(0.125,9,8),fur,0,0,0,head);
+    add(new THREE.SphereGeometry(0.025,5,5),rPink,0,-0.01,0.12,head);
+    const ears=[];
+    for(const sx of [-1,1]){
+      add(new THREE.SphereGeometry(0.024,6,6),rEye,sx*0.075,0.03,0.09,head);
+      const er=new THREE.Group();er.position.set(sx*0.055,0.1,-0.02);head.add(er);
+      add(new THREE.CapsuleGeometry(0.028,0.15,4,6),fur,0,0.1,0,er,-0.12,0,-sx*0.18).scale.z=0.6;
+      ears.push(er);
+    }
+    const hind=[];
+    for(const sx of [-1,1]){
+      const lg=new THREE.Group();lg.position.set(sx*0.12,-0.08,-0.08);body.add(lg);
+      add(new THREE.CapsuleGeometry(0.055,0.1,4,6),fur,0,-0.06,0.04,lg,0.8);
+      hind.push(lg);
+    }
+    g.position.set(x,h,z);g.visible=false;scene.add(g);
+    const sh=makeShadow(0.28);sh.visible=false;
+    critters.push({kind:'rabbit',g,body,head,ears,legs:hind,sh,x,z,y:h,hx:x,hz:z,wx:x,wz:z,facing:wr()*TAU,vx:0,vz:0,hopT:wr(),pauseT:wrr(1,4),phase:wr()*TAU});
+    k++;
+  }
+
+  // graceful grazing deer in Hearth Meadows & Gloomwood
+  const dFur=MS(0xa87a52,0.88,0),dBelly=MS(0xe8dcc8,0.88,0),dDark=MS(0x3a2a20,0.82,0.04),dAnt=MS(0xd8ccb4,0.72,0.04);
+  for(let k=0,tries=0;k<10&&tries<1500;tries++){
+    const a=wr()*TAU,r=wrr(36,290),x=Math.cos(a)*r,z=Math.sin(a)*r,h=heightAt(x,z);
+    const b=biomeAt(x,z);if(h<1.8||h>26||(b!=='meadow'&&b!=='forest')||nearSite(x,z,14)||slopeAt(x,z)>0.5)continue;
+    const g=new THREE.Group();g.rotation.order='YXZ';
+    const body=new THREE.Group();body.position.y=0.96;body.rotation.order='YXZ';g.add(body);
+    add(new THREE.CapsuleGeometry(0.26,0.68,5,10),dFur,0,0,0,body,Math.PI/2);
+    add(new THREE.CapsuleGeometry(0.2,0.58,4,8),dBelly,0,-0.08,0,body,Math.PI/2);
+    const tail=new THREE.Group();tail.position.set(0,0.12,-0.52);body.add(tail);
+    add(new THREE.ConeGeometry(0.075,0.22,5),dBelly,0,-0.04,-0.08,tail,-0.8);
+    const neck=new THREE.Group();neck.position.set(0,0.14,0.44);body.add(neck);
+    add(new THREE.CapsuleGeometry(0.11,0.38,4,8),dFur,0,0.22,0.1,neck,0.35);
+    const head=new THREE.Group();head.position.set(0,0.46,0.18);neck.add(head);
+    add(new THREE.SphereGeometry(0.14,9,8),dFur,0,0.02,0.04,head).scale.set(0.85,0.9,1.15);
+    add(new THREE.CapsuleGeometry(0.068,0.16,4,7),dFur,0,-0.02,0.22,head,Math.PI/2);
+    add(new THREE.SphereGeometry(0.036,6,6),dDark,0,-0.01,0.32,head);
+    const ears=[];
+    for(const sx of [-1,1]){
+      add(new THREE.SphereGeometry(0.03,6,6),rEye,sx*0.095,0.05,0.14,head);
+      const er=new THREE.Group();er.position.set(sx*0.1,0.12,-0.02);head.add(er);
+      add(new THREE.ConeGeometry(0.05,0.18,5),dFur,0,0.08,0,er,-0.1,0,-sx*0.5);
+      ears.push(er);
+      if(k%2===0){
+        add(new THREE.CylinderGeometry(0.018,0.028,0.38,5),dAnt,sx*0.08,0.28,0.02,head,-0.15,0,-sx*0.42);
+        add(new THREE.ConeGeometry(0.018,0.18,4),dAnt,sx*0.18,0.4,0.08,head,0.35,0,-sx*0.75);
+      }
+    }
+    const legs=[];
+    for(const [sx,sz] of [[1,0.34],[-1,0.34],[1,-0.38],[-1,-0.38]]){
+      const hip=new THREE.Group();hip.position.set(sx*0.16,-0.12,sz);body.add(hip);
+      add(new THREE.CapsuleGeometry(0.06,0.34,4,7),dFur,0,-0.2,0,hip);
+      const knee=new THREE.Group();knee.position.set(0,-0.4,0);hip.add(knee);
+      add(new THREE.CapsuleGeometry(0.042,0.36,4,7),dFur,0,-0.2,0,knee);
+      add(new THREE.CylinderGeometry(0.042,0.048,0.08,6),dDark,0,-0.41,0.01,knee);
+      legs.push({hip,knee});
+    }
+    g.position.set(x,h,z);g.visible=false;scene.add(g);
+    const sh=makeShadow(0.75);sh.visible=false;
+    critters.push({kind:'deer',g,body,neck,head,tail,ears,legs,sh,x,z,y:h,hx:x,hz:z,wx:x,wz:z,facing:wr()*TAU,vx:0,vz:0,walkP:wr()*TAU,pauseT:wrr(2,6),fleeT:0,phase:wr()*TAU});
+    k++;
+  }
+}
+
+function updateWildlife(dt,t){
+  // soaring birds
+  for(const b of birds){
+    b.ang+=b.spd*dt;
+    const x=b.cx+Math.cos(b.ang)*b.rad,z=b.cz+Math.sin(b.ang)*b.rad;
+    const near=players.some(p=>Math.abs(p.pos.x-x)<240&&Math.abs(p.pos.z-z)<240)||!started;
+    b.g.visible=near;if(!near)continue;
+    const yaw=Math.atan2(-Math.sin(b.ang)*b.spd,Math.cos(b.ang)*b.spd);
+    const glideCycle=Math.sin(t*0.55+b.phase);
+    const flapping=glideCycle>0.25;
+    if(flapping)b.flapT+=dt*10;
+    const fl=flapping?Math.sin(b.flapT)*0.75:Math.sin(t*1.2+b.phase)*0.08;
+    const flOut=flapping?Math.sin(b.flapT-0.55)*0.55:-0.1;
+    b.wgs.forEach(w=>{w.in.rotation.z=w.sx*fl;w.out.rotation.z=w.sx*flOut;});
+    const baseY=Math.max(heightAt(x,z),WATER)+b.alt+Math.sin(t*0.7+b.phase)*3.5-(flapping?fl*0.25:0);
+    b.g.position.set(x,baseY,z);
+    b.g.rotation.y=yaw;
+    b.g.rotation.z=b.spd>0?-0.22:0.22;
+    b.g.rotation.x=flapping?-0.06:0.04;
+  }
+
+  // ground critters (rabbits & deer)
+  for(const c of critters){
+    let nearP=null,bestD=1e9;
+    for(const p of players){const d=Math.hypot(p.pos.x-c.x,p.pos.z-c.z);if(d<bestD){bestD=d;nearP=p;}}
+    const vis=bestD<115;
+    c.g.visible=vis;c.sh.visible=vis;if(!vis)continue;
+    const k=1-Math.exp(-9*dt);
+    let tx=c.wx,tz=c.wz,sp=0,fleeing=false;
+    const fleeR=c.kind==='rabbit'?7.5:11;
+    if(nearP&&bestD<fleeR){
+      fleeing=true;
+      const dx=c.x-nearP.pos.x,dz=c.z-nearP.pos.z,d=Math.hypot(dx,dz)||1;
+      tx=c.x+dx/d*12;tz=c.z+dz/d*12;sp=c.kind==='rabbit'?6.8:8.6;
+      c.pauseT=0;
+    } else {
+      c.pauseT-=dt;
+      const wd=Math.hypot(c.wx-c.x,c.wz-c.z);
+      if(wd>0.6){sp=c.kind==='rabbit'?2.0:2.2;}
+      else if(c.pauseT<=0){
+        c.pauseT=rr(2.5,6.5);
+        const a=rand()*TAU,r=rr(3,14);
+        const nx=c.hx+Math.cos(a)*r,nz=c.hz+Math.sin(a)*r;
+        if(heightAt(nx,nz)>1.5&&!lavaAt(nx,nz)){c.wx=nx;c.wz=nz;}
+      }
+    }
+    let mx=0,mz=0;
+    if(sp>0){
+      const dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz);
+      if(d>0.4){mx=dx/d*sp;mz=dz/d*sp;c.facing+=angleDiff(c.facing,Math.atan2(dx,dz))*Math.min(1,9*dt);}
+    }
+    c.vx=lerp(c.vx,mx,1-Math.exp(-8*dt));c.vz=lerp(c.vz,mz,1-Math.exp(-8*dt));
+    const nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;
+    if(heightAt(nx,nz)>1.2&&!lavaAt(nx,nz)){c.x=nx;c.z=nz;}
+    c.y=heightAt(c.x,c.z);
+    const spd=Math.hypot(c.vx,c.vz);
+
+    if(c.kind==='rabbit'){
+      let hopY=0;
+      if(spd>0.35){
+        c.hopT+=dt*(fleeing?3.4:2.2);
+        const ph=c.hopT%1;
+        hopY=Math.sin(ph*Math.PI)*(fleeing?0.52:0.26);
+        c.body.rotation.x=lerp(-0.42,0.36,ph);
+        c.legs.forEach(l=>l.rotation.x=Math.sin(ph*Math.PI)*1.1);
+      } else {
+        c.body.rotation.x=lerp(c.body.rotation.x,0,k);
+        c.legs.forEach(l=>l.rotation.x=lerp(l.rotation.x,0,k));
+        c.head.rotation.x=0.18+Math.sin(t*7+c.phase)*0.1;
+      }
+      c.ears.forEach((er,i)=>er.rotation.x=(fleeing?-0.45:0.1)+Math.sin(t*5+i+c.phase)*0.12);
+      c.g.position.set(c.x,c.y+hopY,c.z);c.g.rotation.y=c.facing;
+      updateShadow(c.sh,c.x,c.y+hopY,c.z,0.28,false);
+    } else {
+      // deer trot/bound & graceful grazing
+      const moving=clamp(spd/1.2,0,1),bound=smoothstep(3.5,7.5,spd);
+      c.walkP+=dt*(spd>0.3?spd*1.7:0);
+      const s=Math.sin(c.walkP),p0=[s,lerp(-s,Math.sin(c.walkP+0.4),bound),lerp(-s,-s,bound),lerp(s,-Math.sin(c.walkP+0.4),bound)];
+      c.legs.forEach((lg,i)=>{
+        lg.hip.rotation.x=p0[i]*moving*(0.5+bound*0.45);
+        lg.knee.rotation.x=(i<2?-0.1:0.15)+Math.max(0,(i<2?-Math.cos(c.walkP):Math.cos(c.walkP)))*moving*(0.5+bound*0.4)*(i<2?-1:1);
+      });
+      c.body.position.y=0.96+Math.abs(s)*0.08*moving*(1+bound);
+      c.body.rotation.x=s*0.16*bound;
+      const grazing=moving<0.15&&Math.sin(t*0.5+c.phase)>-0.1;
+      c.neck.rotation.x=lerp(c.neck.rotation.x,grazing?1.22:(fleeing?-0.15:0.08),1-Math.exp(-5*dt));
+      c.head.rotation.x=lerp(c.head.rotation.x,grazing?0.25+Math.sin(t*6+c.phase)*0.08:0,k);
+      c.head.rotation.y=lerp(c.head.rotation.y,grazing?Math.sin(t*1.2+c.phase)*0.25:Math.sin(t*0.9+c.phase)*0.3,k);
+      c.tail.rotation.x=lerp(c.tail.rotation.x,fleeing?1.15:0,k);
+      c.ears.forEach((er,i)=>er.rotation.z=(i?-1:1)*(0.15+Math.sin(t*4+i+c.phase)*0.1));
+      c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.facing;
+      updateShadow(c.sh,c.x,c.y,c.z,0.75,false);
+    }
+  }
+}
+

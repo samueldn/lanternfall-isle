@@ -44,20 +44,81 @@ const wName=(id,lvl=0)=>`<span style="color:${TIER_COL[WEAPONS[id].tier]}">${WEA
 const UPGRADE_COST=[{mat:'ore',n:3,coins:15},{mat:'crystal',n:3,coins:35},{mat:'ember',n:3,coins:60}];
 
 function makeWeaponMesh(id){
-  const W=WEAPONS[id],g=new THREE.Group(),blade=M(W.col),dark=M(0x3b2f2a),gold=M(0xc9a227),wood=M(0x7a5236);
-  const add=(geo,mat,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);return m;};
+  const W=WEAPONS[id],g=new THREE.Group();
+  const isMetal=W.kind!=='bow'&&W.kind!=='staff';
+  const blade=W.elem?MSU(W.col,0.24,0.68,W.elem==='fire'?0xff4a00:0x4ac8ff,0.42):MS(W.col,isMetal?0.26:0.65,isMetal?0.78:0.1);
+  const dark=MS(0x2f2520,0.82,0.12),leather=MS(0x523421,0.88,0.05),gold=MS(0xd8ae3a,0.28,0.82),wood=MS(0x7a5236,0.84,0.04);
+  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m;};
   switch(W.kind){
-    case 'sword':add(new THREE.BoxGeometry(0.07,0.95,0.025),blade,0,-0.6,0);add(new THREE.BoxGeometry(0.26,0.05,0.08),gold,0,-0.1,0);break;
-    case 'great':add(new THREE.BoxGeometry(0.13,1.5,0.03),blade,0,-0.9,0);add(new THREE.BoxGeometry(0.4,0.07,0.1),gold,0,-0.12,0);break;
-    case 'dagger':add(new THREE.BoxGeometry(0.06,0.5,0.02),blade,0,-0.35,0);add(new THREE.BoxGeometry(0.18,0.04,0.06),dark,0,-0.08,0);break;
-    case 'axe':add(new THREE.CylinderGeometry(0.04,0.04,1.0,5),wood,0,-0.4,0);add(new THREE.BoxGeometry(0.05,0.32,0.36),blade,0,-0.8,0.16);break;
-    case 'spear':add(new THREE.CylinderGeometry(0.035,0.035,2.0,5),wood,0,-0.5,0);add(new THREE.ConeGeometry(0.08,0.36,5),blade,0,-1.65,0,Math.PI);break;
-    case 'hammer':add(new THREE.CylinderGeometry(0.045,0.045,1.1,5),wood,0,-0.45,0);add(new THREE.BoxGeometry(0.3,0.3,0.55),blade,0,-0.95,0);break;
-    case 'bow':{const b=add(new THREE.TorusGeometry(0.6,0.035,4,12,Math.PI),blade,0,-0.15,0);b.rotation.set(0,Math.PI/2,Math.PI/2);
-      add(new THREE.BoxGeometry(0.01,1.2,0.01),MG(0xeeeeee),0,-0.15,-0.0);break;}
-    case 'staff':add(new THREE.CylinderGeometry(0.04,0.05,1.7,5),wood,0,-0.45,0);add(new THREE.IcosahedronGeometry(0.16,0),new THREE.MeshBasicMaterial({color:W.col}),0,-1.35,0);break;
+    case 'sword':{
+      add(new THREE.CylinderGeometry(0.028,0.032,0.22,6),leather,0,0.01,0);
+      add(new THREE.OctahedronGeometry(0.055,0),gold,0,0.14,0);
+      add(new THREE.BoxGeometry(0.3,0.05,0.075),gold,0,-0.1,0);
+      if(id==='cutlass'){
+        add(new THREE.BoxGeometry(0.085,0.52,0.024),blade,0,-0.38,0.02,0.06);
+        add(new THREE.BoxGeometry(0.075,0.44,0.022),blade,0,-0.78,0.08,0.22);
+        add(new THREE.ConeGeometry(0.045,0.18,4),blade,0,-1.05,0.14,Math.PI+0.28);
+      } else {
+        add(new THREE.BoxGeometry(0.08,0.82,0.024),blade,0,-0.53,0);
+        add(new THREE.BoxGeometry(0.03,0.72,0.032),gold,0,-0.5,0);
+        add(new THREE.ConeGeometry(0.056,0.22,4),blade,0,-1.04,0,Math.PI,Math.PI/4);
+      }
+      break;}
+    case 'great':{
+      add(new THREE.CylinderGeometry(0.032,0.036,0.34,6),leather,0,0.04,0);
+      add(new THREE.OctahedronGeometry(0.07,0),gold,0,0.24,0);
+      add(new THREE.BoxGeometry(0.46,0.07,0.1),gold,0,-0.12,0);
+      add(new THREE.BoxGeometry(0.15,1.25,0.032),blade,0,-0.78,0);
+      add(new THREE.BoxGeometry(0.05,1.05,0.04),MSU(0x9ff6ff,0.2,0.4,0x7fc8ff,0.5),0,-0.72,0);
+      add(new THREE.ConeGeometry(0.1,0.34,4),blade,0,-1.56,0,Math.PI,Math.PI/4);
+      break;}
+    case 'dagger':{
+      add(new THREE.CylinderGeometry(0.024,0.026,0.18,6),leather,0,0.01,0);
+      add(new THREE.OctahedronGeometry(0.042,0),dark,0,0.11,0);
+      add(new THREE.BoxGeometry(0.2,0.04,0.06),gold,0,-0.08,0);
+      add(new THREE.BoxGeometry(0.06,0.38,0.02),blade,0,-0.28,0);
+      add(new THREE.ConeGeometry(0.042,0.18,4),blade,0,-0.55,0,Math.PI,Math.PI/4);
+      break;}
+    case 'axe':{
+      add(new THREE.CylinderGeometry(0.036,0.042,1.12,7),wood,0,-0.4,0);
+      add(new THREE.CylinderGeometry(0.046,0.046,0.14,7),gold,0,-0.82,0);
+      add(new THREE.BoxGeometry(0.045,0.38,0.38),blade,0,-0.84,0.18);
+      add(new THREE.BoxGeometry(0.03,0.46,0.14),blade,0,-0.84,0.36);
+      if(id==='thornreaver'){add(new THREE.BoxGeometry(0.04,0.3,0.22),blade,0,-0.84,-0.14);add(new THREE.ConeGeometry(0.06,0.24,4),blade,0,-1.08,0,Math.PI);}
+      break;}
+    case 'spear':{
+      add(new THREE.CylinderGeometry(0.032,0.036,2.05,7),wood,0,-0.52,0);
+      add(new THREE.CylinderGeometry(0.042,0.042,0.22,6),leather,0,0.02,0);
+      add(new THREE.CylinderGeometry(0.052,0.04,0.12,6),gold,0,-1.5,0);
+      add(new THREE.ConeGeometry(0.095,0.44,4),blade,0,-1.76,0,Math.PI,Math.PI/4);
+      if(W.elem){add(new THREE.BoxGeometry(0.03,0.18,0.24),blade,0,-1.55,0);}
+      break;}
+    case 'hammer':{
+      add(new THREE.CylinderGeometry(0.04,0.046,1.18,7),wood,0,-0.45,0);
+      add(new THREE.CylinderGeometry(0.05,0.05,0.24,6),leather,0,0.0,0);
+      add(new THREE.BoxGeometry(0.32,0.34,0.58),blade,0,-0.98,0);
+      add(new THREE.BoxGeometry(0.35,0.1,0.4),gold,0,-0.98,0);
+      if(id==='sunsplitter'){add(new THREE.OctahedronGeometry(0.14,0),MSU(0xffe066,0.2,0.5,0xffaa22,0.7),0,-0.98,0.31);add(new THREE.OctahedronGeometry(0.14,0),MSU(0xffe066,0.2,0.5,0xffaa22,0.7),0,-0.98,-0.31);}
+      break;}
+    case 'bow':{
+      const b=add(new THREE.TorusGeometry(0.64,0.036,6,18,Math.PI),blade,0,-0.12,0,0,Math.PI/2,Math.PI/2);
+      add(new THREE.CylinderGeometry(0.042,0.042,0.18,6),leather,0,-0.12,-0.62);
+      add(new THREE.BoxGeometry(0.012,1.26,0.012),MG(0xf2efe8),0,-0.12,0.0);
+      if(id==='stormbow'){
+        const glow=MSU(0x9ff6ff,0.2,0.4,0x55d8ff,0.9);
+        add(new THREE.OctahedronGeometry(0.07,0),glow,0,0.52,0);add(new THREE.OctahedronGeometry(0.07,0),glow,0,-0.76,0);
+      }
+      break;}
+    case 'staff':{
+      add(new THREE.CylinderGeometry(0.036,0.048,1.72,7),wood,0,-0.45,0);
+      add(new THREE.CylinderGeometry(0.06,0.04,0.14,6),gold,0,-1.24,0);
+      for(let i=0;i<3;i++){const a=i/3*TAU;add(new THREE.BoxGeometry(0.03,0.22,0.03),gold,Math.cos(a)*0.11,-1.36,Math.sin(a)*0.11,0,0,-Math.cos(a)*0.25);}
+      add(new THREE.OctahedronGeometry(0.18,1),MSU(W.col,0.18,0.2,W.col,0.85),0,-1.44,0);
+      const halo=add(new THREE.TorusGeometry(0.24,0.018,6,16),MG(W.col),0,-1.44,0,Math.PI/3,0,0.4);
+      halo.name='halo';
+      break;}
   }
-  if(W.elem){const e=new THREE.Mesh(new THREE.IcosahedronGeometry(0.06,0),MG(W.elem==='fire'?0xffb347:0xbff2ff));e.position.y=-0.2;g.add(e);}
+  if(W.elem){const e=new THREE.Mesh(new THREE.OctahedronGeometry(0.065,0),MG(W.elem==='fire'?0xffa834:0xbff4ff));e.position.set(0,-0.12,0.045);g.add(e);}
   return g;
 }
 
