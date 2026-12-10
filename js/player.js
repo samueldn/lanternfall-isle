@@ -64,16 +64,16 @@ function makeHero(main,acc,hair,opts={}){
   // scarf tail (2 segments)
   const scarfSegs=[];
   if(opts.hero||opts.style==='desert'){
-    const s0=new THREE.Group();s0.position.set(0.14,0.48,-0.22);torso.add(s0);
+    const s0=new THREE.Group();s0.position.set(opts.style==='ash'?0.17:0.14,0.48,-0.22);torso.add(s0);
     add(new THREE.BoxGeometry(0.11,0.24,0.035),mAcc,0,-0.12,0,s0);
     const s1=new THREE.Group();s1.position.set(0,-0.23,0);s0.add(s1);
     add(new THREE.BoxGeometry(0.095,0.22,0.03),mAcc,0,-0.11,0,s1);
     scarfSegs.push(s0,s1);
   }
 
-  // multi-segment flowing cape (heroes & quest givers except smith/trader)
+  // multi-segment flowing cape (Wren & quest givers; Ash skips wide cape so his back-slung sword/bow & quiver stay clearly visible)
   const capeSegs=[];
-  if(opts.cape!==false&&opts.style!=='trader'&&opts.style!=='smith'){
+  if(opts.cape!==false&&opts.style!=='trader'&&opts.style!=='smith'&&opts.style!=='ash'){
     const cMat=MS(acc,0.86,0.02,{side:THREE.DoubleSide});
     const c0=new THREE.Group();c0.position.set(0,0.49,-0.245);torso.add(c0);
     add(new THREE.BoxGeometry(0.46,0.28,0.035),cMat,0,-0.14,0,c0);
@@ -83,16 +83,20 @@ function makeHero(main,acc,hair,opts={}){
     add(new THREE.BoxGeometry(0.56,0.26,0.025),cMat,0,-0.13,0,c2);
     capeSegs.push(c0,c1,c2);
   }
-  // trader backpack / ranger quiver (for Ranger Odo & Ash)
+  // trader backpack / ranger quiver (for Ranger Odo & Ash; Ash's quiver sits on left-back opposite his right-shoulder sword/bow)
   if(opts.style==='trader'){
     const pk=add(new THREE.BoxGeometry(0.46,0.52,0.28),mBoot,0,0.3,-0.32,torso);
     add(new THREE.CylinderGeometry(0.11,0.11,0.54,8),mAcc,0,0.58,-0.3,torso,0,0,Math.PI/2);
     add(new THREE.CylinderGeometry(0.06,0.06,0.14,6),MSU(0xffe08a,0.2,0.1,0xffb347,0.7),0.26,0.12,-0.34,torso);
   } else if(opts.style==='ranger'||opts.style==='ash'){
-    const qv=new THREE.Group();qv.position.set(opts.style==='ash'?-0.19:-0.14,0.34,opts.style==='ash'?-0.3:-0.28);qv.rotation.z=0.38;torso.add(qv);
-    add(new THREE.CylinderGeometry(0.075,0.06,0.48,7),mBoot,0,0,0,qv);
+    const qv=new THREE.Group();
+    if(opts.style==='ash'){qv.position.set(0.18,0.32,-0.265);qv.rotation.z=-0.36;}
+    else{qv.position.set(-0.14,0.34,-0.28);qv.rotation.z=0.38;}
+    torso.add(qv);
+    add(new THREE.CylinderGeometry(0.072,0.056,0.48,7),mBoot,0,0,0,qv);
     for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(0.028,0.14,4),mWhite,i*0.032,0.28,0,qv);
   }
+  const backWeapon=new THREE.Group();torso.add(backWeapon);
 
   // neck & head
   add(new THREE.CylinderGeometry(0.08,0.095,0.13,8),skin,0,0.56,0,torso);
@@ -173,8 +177,8 @@ function makeHero(main,acc,hair,opts={}){
   };
   const aL=makeArm(1),aR=makeArm(-1);
   const swing=new THREE.Group();torso.add(swing);swing.add(aR.sh);torso.add(aL.sh);
-  const weapon=new THREE.Group();weapon.position.set(0,-0.28,0.03);aR.el.add(weapon);
-  const offhand=new THREE.Group();offhand.position.set(0,-0.28,0.03);aL.el.add(offhand);
+  const weapon=new THREE.Group();weapon.position.set(0,-0.28,0.03);weapon.rotation.order='YXZ';aR.el.add(weapon);
+  const offhand=new THREE.Group();offhand.position.set(0,-0.28,0.03);offhand.rotation.order='YXZ';aL.el.add(offhand);
 
   // crafted curved wooden & sailcloth glider
   const glider=new THREE.Group();glider.position.set(0,1.42,0.05);glider.visible=false;
@@ -201,7 +205,7 @@ function makeHero(main,acc,hair,opts={}){
   torso.add(glider);
 
   return {root,pelvis,torso,head,legL:lL.hip,legR:lR.hip,kneeL:lL.knee,kneeR:lR.knee,armL:aL.sh,armR:aR.sh,elbowL:aL.el,elbowR:aR.el,
-    swing,glider,weapon,offhand,capeSegs,hairSegs,scarfSegs,lanternMat};
+    swing,glider,weapon,offhand,backWeapon,capeSegs,hairSegs,scarfSegs,lanternMat};
 }
 
 const KB=[
@@ -217,7 +221,7 @@ function makePlayer(idx,name,main,acc,hair,x,z,css,opts){
   const y=heightAt(x,z);
   const inv={meals:[]};for(const k of Object.keys(ITEM))inv[k]=0;
   const role=opts.role||'ranger';
-  const startWeapons=role==='mage'?[{id:'wand',lvl:0}]:[{id:'bow',lvl:0},{id:'dirk',lvl:0}];
+  const startWeapons=role==='mage'?[{id:'wand',lvl:0}]:[{id:'sword',lvl:0},{id:'bow',lvl:0}];
   const p={idx,name,role,title:opts.title||'',abilityName:opts.abilityName||'',abilityMaxCd:opts.abilityMaxCd||7,abilityCd:0,castT:0,hasteT:0,bonded:false,bondCallT:0,
     m,css,shadow:makeShadow(0.62),pos:new THREE.Vector3(x,y,z),vel:new THREE.Vector3(),facing:0,camYaw:0,camPitch:0.34,
     onGround:true,state:'ground',glide:false,hp:6,maxHp:6,stamina:100,maxStamina:100,exhausted:false,regenDelay:0,
@@ -230,7 +234,52 @@ const players=[
   makePlayer(0,'Wren',0x2a9d8f,0xf1e3c6,0x3d2b1f,spawnPt.x-1.6,spawnPt.z,'var(--p1)',{hero:true,style:'wren',eyeCol:0x2a7f78,role:'mage',title:'Sister · Mage',abilityName:'Arcane Nova',abilityMaxCd:6}),
   makePlayer(1,'Ash',0xe07a2f,0x2b4c7e,0xd8d2c8,spawnPt.x+1.6,spawnPt.z,'var(--p2)',{hero:true,style:'ash',eyeCol:0x9c5522,role:'ranger',title:'Brother · Ranger',abilityName:'Mending Breeze',abilityMaxCd:8})
 ];
-function equip(p){const w=p.weapons[p.wi];if(p.curW===w.id)return;p.curW=w.id;p.m.weapon.clear();p.m.weapon.add(makeWeaponMesh(w.id));}
+function updateBackWeapon(p){
+  const bwRoot=p.m.backWeapon;if(!bwRoot)return;
+  bwRoot.clear();
+  if(p.role!=='ranger')return;
+  const curId=p.weapons[p.wi].id,curKind=WEAPONS[curId].kind;
+  let pickId=null,bestScore=-1;
+  for(const item of p.weapons){
+    const W=WEAPONS[item.id];
+    if(curKind==='bow'){
+      if(W.kind==='bow')continue;
+      const sc=W.tier*10+(W.kind==='sword'||W.kind==='great'?3:0)+item.lvl;
+      if(sc>bestScore){bestScore=sc;pickId=item.id;}
+    } else {
+      if(W.kind!=='bow')continue;
+      const sc=W.tier*10+item.lvl;
+      if(sc>bestScore){bestScore=sc;pickId=item.id;}
+    }
+  }
+  if(!pickId)return;
+  const mesh=makeWeaponMesh(pickId),kind=WEAPONS[pickId].kind;
+  if(kind==='bow'){
+    poseBowString(mesh,mesh.userData.bow.tipZ,false);
+    // Lay the bow flat against the back and draped diagonally from right shoulder to left hip
+    const holder=new THREE.Group();
+    holder.position.set(-0.02,0.31,-0.275);
+    holder.rotation.set(0.05,0,0.52);
+    mesh.rotation.y=Math.PI/2;
+    holder.add(mesh);bwRoot.add(holder);
+  } else {
+    // Sword / melee blade strapped diagonally across back: hilt over right shoulder (-X), tip toward left hip (+X)
+    const yOff=kind==='great'?0.72:kind==='spear'?0.46:0.62;
+    const xOff=kind==='great'?-0.22:-0.18;
+    mesh.position.set(xOff,yOff,-0.28);
+    mesh.rotation.set(0.06,0,kind==='great'?0.52:0.58);
+    bwRoot.add(mesh);
+  }
+}
+function equip(p){
+  const w=p.weapons[p.wi];if(p.curW===w.id)return;
+  p.curW=w.id;p.m.weapon.clear();p.m.offhand.clear();
+  p.m.weapon.rotation.set(0,0,0);p.m.offhand.rotation.set(0,0,0);
+  const W=WEAPONS[w.id],mesh=makeWeaponMesh(w.id);
+  if(W.kind==='bow')p.m.offhand.add(mesh);
+  else p.m.weapon.add(mesh);
+  updateBackWeapon(p);
+}
 players.forEach(equip);
 {
   const t=lanterns.reduce((b,l)=>Math.hypot(l.x,l.z)<Math.hypot(b.x,b.z)?l:b,lanterns[0]);
@@ -615,12 +664,13 @@ function doHit(p){
       if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb')burst(p.pos.x+fx*1.1,p.pos.y+1.2,p.pos.z+fz*1.1,W.col,6,3,0.3,2);
       return;
     }
-    const sx=p.pos.x+fx*0.6,sy=p.pos.y+1.3,sz=p.pos.z+fz*0.6;let dx=fx,dy=0.04,dz=fz;
+    const isStaff=W.kind==='staff'||W.kind==='wand'||W.kind==='orb';
+    const sx=p.pos.x+fx*(isStaff?0.55:0.7),sy=p.pos.y+(isStaff?1.55:1.3),sz=p.pos.z+fz*(isStaff?0.55:0.7);let dx=fx,dy=0.04,dz=fz;
     if(best){const ty=best.pos.y+(best.T.fly||0)+0.8*best.T.scale;dx=best.pos.x-sx;dy=ty-sy;dz=best.pos.z-sz;const d=Math.hypot(dx,dy,dz);dx/=d;dy/=d;dz/=d;}
     const n=W.multi||1;
     for(let i=0;i<n;i++){const a=(i-(n-1)/2)*0.12,c=Math.cos(a),s=Math.sin(a);
       spawnProj({x:sx,y:sy,z:sz,dx:dx*c-dz*s,dy,dz:dx*s+dz*c,spd:W.spd,dmg,type:W.ranged,owner:p,splash:W.splash,elem:W.elem});}
-    if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb')burst(sx+fx*0.4,sy+0.25,sz+fz*0.4,W.col,8,3.5,0.35,2);
+    if(isStaff)burst(sx+fx*0.25,sy+0.15,sz+fz*0.25,W.col,8,3.5,0.35,2);
     return;
   }
   const slashCol=W.elem==='fire'?0xff9638:W.elem==='frost'?0x9ef0ff:W.tier>=4?0xffe08a:0xe8f4ff;
@@ -645,7 +695,39 @@ function doHit(p){
   if(!hit)burst(p.pos.x+fx*1.4,p.pos.y+1.1,p.pos.z+fz*1.4,slashCol,3,2,0.2,4);
 }
 
-// ------------------------------------------------------------ animation & cameras
+// ------------------------------------------------------------ two-handed bow alignment & animation
+const _bL=new THREE.Vector3(),_bR=new THREE.Vector3(),_bDir=new THREE.Vector3();
+const _bUp=new THREE.Vector3(),_bX=new THREE.Vector3(),_bY=new THREE.Vector3();
+const _bQEl=new THREE.Quaternion(),_bQBow=new THREE.Quaternion(),_bM4=new THREE.Matrix4();
+function alignBow(m,cant=0.58,released=false,twoHand=true){
+  const bowMesh=m.offhand.children[0];
+  if(!bowMesh||!bowMesh.userData.bow)return;
+  // Left hand (wooden grip) position in torso space
+  _bL.copy(m.offhand.position).applyQuaternion(m.elbowL.quaternion).add(m.elbowL.position)
+     .applyQuaternion(m.armL.quaternion).add(m.armL.position);
+  let dist=Math.abs(bowMesh.userData.bow.tipZ);
+  if(twoHand){
+    // Right hand (string & arrow nock) position in torso space
+    _bR.copy(m.weapon.position).applyQuaternion(m.elbowR.quaternion).add(m.elbowR.position)
+       .applyQuaternion(m.armR.quaternion).add(m.armR.position).applyQuaternion(m.swing.quaternion);
+    _bDir.subVectors(_bL,_bR);
+    dist=clamp(_bDir.length(),0.22,0.62);
+    if(_bDir.lengthSq()>1e-5)_bDir.normalize();else _bDir.set(0,0,1);
+  } else {
+    _bDir.set(0.15,0.05,0.98).normalize();
+  }
+  // Diagonal bow cant: upper limb tilts toward right-up (-X, +Y), lower limb toward left-down (+X, -Y)
+  _bUp.set(-Math.sin(cant),Math.cos(cant),0);
+  _bX.crossVectors(_bUp,_bDir);
+  if(_bX.lengthSq()<1e-5)_bX.set(1,0,0);else _bX.normalize();
+  _bY.crossVectors(_bDir,_bX).normalize();
+  _bM4.makeBasis(_bX,_bY,_bDir);
+  _bQBow.setFromRotationMatrix(_bM4);
+  _bQEl.copy(m.armL.quaternion).multiply(m.elbowL.quaternion);
+  m.offhand.quaternion.copy(_bQEl).invert().multiply(_bQBow);
+  poseBowString(bowMesh,-dist,!released&&twoHand);
+}
+
 function animPlayer(p,dt,t){
   const m=p.m,st=p.state,hv=Math.hypot(p.vel.x,p.vel.z);
   const kS=1-Math.exp(-12*dt),kF=1-Math.exp(-18*dt);
@@ -669,11 +751,14 @@ function animPlayer(p,dt,t){
     p.prevStepSin=sNow;
   } else p.prevStepSin=0;
 
+  const W=WEAPONS[p.weapons[p.wi].id];
   // target joint pose (blended smoothly)
   let rootX=0,rootZ=0,pelvisY=0.74,pelvisX=0,pelvisZ=0,pelvisYaw=0;
   let torsoX=0,torsoY=0,torsoZ=0;
   let legLX=0,legRX=0,kneeLX=0.06,kneeRX=0.06,legLZ=0.02,legRZ=-0.02;
-  let armLX=0,armRX=0,armLZ=0.09,armRZ=-0.09,elbowLX=-0.16,elbowRX=-0.16,swingY=0,weapX=-0.42;
+  let armLX=0,armRX=0,armLY=0,armRY=0,armLZ=0.09,armRZ=-0.09,elbowLX=-0.16,elbowRX=-0.16,swingY=0;
+  let weapX=W.kind==='sword'?-0.56:-0.42,weapZ=0;
+  let bowCant=0.60,bowReleased=false,bowTwoHand=true;
 
   if(st==='ground'){
     const moving=clamp(p.animSpeed/2.2,0,1);
@@ -714,9 +799,30 @@ function animPlayer(p,dt,t){
       armLZ+=breath*0.025*idle;armRZ-=breath*0.025*idle;
       elbowLX-=0.08*idle;elbowRX-=0.12*idle;
     }
+
+    // weapon-specific natural carry stances
+    if(!p.reviving){
+      if(W.kind==='staff'){
+        // Mage walking-stick carry: right hand grips upper-middle, staff stands upright & plants with stride
+        armRX=-0.34+s*0.24*moving;
+        armRZ=-0.16-moving*0.03;
+        elbowRX=-0.82-Math.max(0,-s)*0.18*moving;
+        weapX=-(torsoX+armRX+elbowRX)+0.07+s*0.11*moving;
+        weapZ=-armRZ+0.03;
+      } else if(W.kind==='bow'){
+        // Ranger two-handed diagonal bow carry: left hand on wood middle, right hand on string & arrow
+        const bowBob=Math.sin(p.walkPhase*2)*0.035*moving+breath*0.015;
+        torsoY=-0.24+s*0.07*moving;
+        armLX=-1.14+bowBob;armLY=-0.34;armLZ=0.0;elbowLX=-0.24;
+        armRX=-0.56+bowBob;armRY=0.92;armRZ=0.0;elbowRX=-1.24;
+      } else if(W.kind==='sword'&&moving<0.25){
+        armRX=-0.12;elbowRX=-0.26;
+      }
+    }
     if(p.reviving){
       pelvisY-=0.18;torsoX+=0.38;kneeLX=0.55;kneeRX=0.55;legLX=-0.35;legRX=-0.35;
       armLX=-1.15;armRX=-1.15;elbowLX=-0.55;elbowRX=-0.55;armLZ=-0.18;armRZ=0.18;
+      bowTwoHand=false;
     }
   } else if(st==='climb'||st==='slide'){
     const cl=st==='climb';
@@ -746,6 +852,14 @@ function animPlayer(p,dt,t){
     elbowLX=up?-0.7:-0.35;elbowRX=up?-0.7:-0.35;
     legLX=up?-0.65:-0.3;legRX=up?0.28:0.15;
     kneeLX=up?1.15:0.55;kneeRX=up?0.5:0.45;
+    if(W.kind==='staff'){
+      armRX=-0.65;elbowRX=-0.65;armRZ=-0.22;
+      weapX=-(torsoX+armRX+elbowRX)+0.22;weapZ=-armRZ+0.04;
+    } else if(W.kind==='bow'){
+      torsoY=-0.24;
+      armLX=-1.24;armLY=-0.34;armLZ=0.0;elbowLX=-0.24;
+      armRX=-0.66;armRY=0.92;armRZ=0.0;elbowRX=-1.24;
+    }
   } else if(st==='swim'){
     const sc=t*5.4+p.idx,stroke=Math.sin(sc),cosS=Math.cos(sc);
     rootX=1.22;pelvisY=1.08;
@@ -762,15 +876,21 @@ function animPlayer(p,dt,t){
     rootX=-Math.PI/2+0.06;pelvisY=0.3;
     torsoX=0.1+breath*0.04;legLX=0.2;legRX=-0.15;kneeLX=0.55;kneeRX=0.3;
     armLX=-0.4;armRX=-0.6;armLZ=0.45;armRZ=-0.55;elbowLX=-0.6;elbowRX=-0.5;
+    bowTwoHand=false;
   }
 
   // multi-phase combat & special ability animation override
-  const W=WEAPONS[p.weapons[p.wi].id];
   if(p.castT>0&&st!=='downed'&&st!=='swim'&&st!=='climb'&&st!=='glide'){
     const k=1-p.castT/0.55,s=Math.sin(k*Math.PI);
     if(p.role==='mage'){
-      pelvisY+=s*0.14;torsoX-=s*0.16;
-      armLX=-2.35;armRX=-2.35;armLZ=0.45+s*0.45;armRZ=-0.45-s*0.45;elbowLX=-0.25;elbowRX=-0.25;
+      pelvisY+=s*0.14;torsoX-=s*0.14;
+      armLX=-2.25;armLZ=0.45+s*0.4;elbowLX=-0.25;
+      armRX=-2.05;armRZ=-0.22-s*0.12;elbowRX=-0.3;
+      weapX=-(torsoX+armRX+elbowRX)+0.06;weapZ=-armRZ;
+    } else if(W.kind==='bow'){
+      torsoX-=s*0.1;torsoY=-0.12;bowTwoHand=false;
+      armLX=-0.85;armLY=-0.15;armLZ=0.12;elbowLX=-0.42;
+      armRX=-1.95-s*0.4;armRY=0;armRZ=-0.3-s*0.25;elbowRX=-0.4;
     } else {
       torsoX-=s*0.1;
       armLX=-1.85-s*0.45;armLZ=0.32+s*0.25;elbowLX=-0.45;
@@ -779,13 +899,18 @@ function animPlayer(p,dt,t){
   } else if(p.attackT>0&&st!=='downed'&&st!=='swim'&&st!=='climb'&&st!=='glide'){
     const k=1-p.attackT/p.attackDur;
     if(W.kind==='bow'){
-      const draw=k<0.55?smoothstep(0,0.55,k):1-smoothstep(0.55,0.9,k);
-      torsoY=-0.85*draw;armLX=-1.55;armLZ=0.1;elbowLX=-0.1;
-      armRX=-1.45-draw*0.18;armRZ=-0.35*draw;elbowRX=-0.35-draw*1.35;
+      const draw=k<0.55?smoothstep(0,0.55,k):1-smoothstep(0.55,0.88,k);
+      torsoY=lerp(-0.24,-0.76,draw);
+      armLX=lerp(-1.14,-1.42,draw);armLY=lerp(-0.34,0.34,draw);armLZ=0;elbowLX=lerp(-0.24,-0.10,draw);
+      armRX=lerp(-0.56,-0.72,draw);armRY=lerp(0.92,1.18,draw);armRZ=lerp(0,-0.22,draw);elbowRX=lerp(-1.24,-1.54,draw);
+      bowCant=lerp(0.60,0.46,draw);
+      bowReleased=k>=0.52&&k<0.86;
     } else if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb'){
       const cast=Math.sin(k*Math.PI);
-      torsoX-=cast*0.14;torsoY=lerp(-0.4,0.55,k);
-      armRX=lerp(-2.45,-1.15,smoothstep(0.15,0.7,k));elbowRX=-0.25;armLX=-0.95;elbowLX=-0.65;
+      torsoX-=cast*0.10;torsoY=lerp(-0.22,0.32,k);
+      armRX=lerp(-0.34,-1.28,cast);elbowRX=lerp(-0.82,-0.32,cast);armRZ=-0.16;
+      weapX=lerp(-(torsoX+armRX+elbowRX)+0.07,0.48,cast);weapZ=-armRZ+0.02;
+      armLX=-0.65-cast*0.45;elbowLX=-0.55;
     } else if(W.kind==='hammer'||W.kind==='great'){
       if(k<0.36){
         const u=smoothstep(0,0.36,k);
@@ -830,10 +955,16 @@ function animPlayer(p,dt,t){
   m.legL.rotation.z=lerp(m.legL.rotation.z,legLZ,kF);m.legR.rotation.z=lerp(m.legR.rotation.z,legRZ,kF);
   m.kneeL.rotation.x=lerp(m.kneeL.rotation.x,kneeLX,kF);m.kneeR.rotation.x=lerp(m.kneeR.rotation.x,kneeRX,kF);
   m.armL.rotation.x=lerp(m.armL.rotation.x,armLX,kF);m.armR.rotation.x=lerp(m.armR.rotation.x,armRX,kF);
+  m.armL.rotation.y=lerp(m.armL.rotation.y,armLY,kF);m.armR.rotation.y=lerp(m.armR.rotation.y,armRY,kF);
   m.armL.rotation.z=lerp(m.armL.rotation.z,armLZ,kF);m.armR.rotation.z=lerp(m.armR.rotation.z,armRZ,kF);
   m.elbowL.rotation.x=lerp(m.elbowL.rotation.x,elbowLX,kF);m.elbowR.rotation.x=lerp(m.elbowR.rotation.x,elbowRX,kF);
   m.swing.rotation.y=lerp(m.swing.rotation.y,swingY,kF);
   m.weapon.rotation.x=lerp(m.weapon.rotation.x,weapX,kF);
+  m.weapon.rotation.z=lerp(m.weapon.rotation.z,weapZ,kF);
+
+  // align two-handed diagonal bow between left hand (wood grip) & right hand (string + arrow)
+  const showHeld=st!=='swim'&&st!=='climb'&&st!=='glide';
+  if(W.kind==='bow'&&showHeld)alignBow(m,bowCant,bowReleased,bowTwoHand);
 
   // head look-at nearest enemy, NPC, or partner
   let tgtYaw=0,tgtPitch=0;
@@ -884,7 +1015,9 @@ function animPlayer(p,dt,t){
   if(m.lanternMat){const glow=(isNight()?1.8:0.35)+(p.bonded?0.95+Math.sin(t*4)*0.25:0);m.lanternMat.emissiveIntensity=lerp(m.lanternMat.emissiveIntensity,glow,1-Math.exp(-4*dt));}
 
   m.glider.visible=st==='glide';
-  m.weapon.visible=st!=='swim'&&st!=='climb'&&st!=='glide';
+  m.weapon.visible=showHeld&&W.kind!=='bow';
+  m.offhand.visible=showHeld&&W.kind==='bow';
+  if(m.backWeapon)m.backWeapon.visible=m.backWeapon.children.length>0;
   m.root.visible=!(p.invuln>0&&!p.downed&&Math.floor(p.invuln*16)%2===0&&p.invuln<0.95);
   updateShadow(p.shadow,p.pos.x,p.pos.y,p.pos.z,0.62,st==='swim');
 }

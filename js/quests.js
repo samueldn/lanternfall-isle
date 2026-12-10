@@ -12,7 +12,7 @@ const LANTERN_LORE={
 };
 const BIOME_BANTER={
   forest:'Ash: “Gloomwood ahead — stay behind my bow if the spiders drop.” · Wren: “Please, my starlight hits twice as far!”',
-  desert:'Wren: “Sunscar Desert… my wand feels warmer already.” · Ash: “Save your stamina for the mesas — I’ll keep us patched up.”',
+  desert:'Wren: “Sunscar Desert… my staff feels warmer already.” · Ash: “Save your stamina for the mesas — I’ll keep us patched up.”',
   marsh:'Ash: “Bogroot grows thick in Mirewater Fen — good for potions.” · Wren: “Just don’t let a Mire Toad swallow your boots.”',
   frost:'Wren: “Brrr… Rimefang Peaks! Our parents came up here on Lanternfall Night.” · Ash: “Stay near my campfire, sis. We climb together.”',
   ember:'Ash: “Watch the lava cracks in the Cinder Wastes!” · Wren: “Stay close so our Kindred Bond holds — we’ve got this.”',
@@ -84,15 +84,19 @@ function initNPCs(){
             const sg=new THREE.Group();sg.rotation.x=0.92;
             const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.044,1.85,6),MS(0x6d4a2d,0.85,0.04));pole.position.y=0.05;sg.add(pole);
             const orb=new THREE.Mesh(new THREE.OctahedronGeometry(0.13,0),MSU(0xffe08a,0.2,0.2,0xffb84a,0.75));orb.position.y=1.02;sg.add(orb);
-            m.weapon.add(sg);m.weapon.visible=true;
+            m.weapon.add(sg);m.weapon.visible=true;m.offhand.visible=false;
+          } else if(st.prop==='bow'){
+            m.offhand.add(makeWeaponMesh('bow'));m.offhand.visible=true;m.weapon.visible=false;
           } else {
-            m.weapon.add(makeWeaponMesh(st.prop));m.weapon.visible=true;
+            const wm=makeWeaponMesh(st.prop);
+            if(WEAPONS[st.prop]&&WEAPONS[st.prop].kind==='staff')m.weapon.rotation.x=1.0;
+            m.weapon.add(wm);m.weapon.visible=true;m.offhand.visible=false;
           }
-        } else m.weapon.visible=false;
+        } else {m.weapon.visible=false;m.offhand.visible=false;}
       } else {
         styleName='trader';
         m=makeHero(shopCol[i%shopCol.length],0xd9b36c,0x4a3525,{style:'trader',eyeCol:0x3b2c20});
-        m.weapon.visible=false;
+        m.weapon.visible=false;m.offhand.visible=false;
       }
       const ox=role==='quest'?-5:5,oz=role==='quest'?4:-4,x=v.x+ox,z=v.z+oz,y=heightAt(x,z);
       const baseYaw=Math.atan2(v.x-x,v.z-z);
@@ -137,28 +141,35 @@ function updateNPCs(dt,t){
 
     // waving when player approaches with active/ready quest, or gesturing while talking
     const wantsWave=nearP&&bestD<9.5&&bestD>2.6&&(n.markTxt==='!'||n.markTxt==='?');
-    let armLX=-0.08,armRX=-0.08,armLZ=0.1,armRZ=-0.1,elL=-0.22,elR=-0.22;
+    let armLX=-0.08,armRX=-0.08,armLY=0,armRY=0,armLZ=0.1,armRZ=-0.1,elL=-0.22,elR=-0.22,bowTwoHand=false;
     if(n.style==='elder'||n.style==='witch'||n.style==='jarl'){
       armRX=-0.45;elR=-0.55;
+    } else if(n.style==='ranger'){
+      armLX=-1.14;armLY=-0.34;armLZ=0;elL=-0.24;
+      armRX=-0.56;armRY=0.92;armRZ=0;elR=-1.24;bowTwoHand=true;
     } else if(n.style==='smith'){
       const tap=Math.sin(t*3.2+n.phase);
       armRX=-0.55+Math.max(0,tap)*0.32;elR=-0.75-Math.max(0,tap)*0.35;
     }
     if(n.talkT>0){
       const g=Math.sin(t*9+n.phase);
-      armLX=-0.85+g*0.35;elL=-0.85+g*0.2;armLZ=0.22+g*0.1;
-      if(!m.weapon.visible){armRX=-0.75-g*0.3;elR=-0.8-g*0.2;armRZ=-0.2;}
+      if(n.style==='ranger'){bowTwoHand=false;armRX=-0.85+g*0.35;armRY=0;elR=-0.8+g*0.2;armRZ=-0.22;}
+      else{armLX=-0.85+g*0.35;elL=-0.85+g*0.2;armLZ=0.22+g*0.1;if(!m.weapon.visible){armRX=-0.75-g*0.3;elR=-0.8-g*0.2;armRZ=-0.2;}}
     } else if(wantsWave){
       const wv=Math.sin(t*8.5+n.phase);
-      armLX=-2.55;armLZ=0.32+wv*0.28;elL=-0.42+wv*0.22;
+      if(n.style==='ranger'){bowTwoHand=false;armRX=-2.55;armRY=0;armRZ=-0.32-wv*0.28;elR=-0.42+wv*0.22;}
+      else{armLX=-2.55;armLZ=0.32+wv*0.28;elL=-0.42+wv*0.22;}
     }
     m.armL.rotation.x=lerp(m.armL.rotation.x,armLX,k);
     m.armR.rotation.x=lerp(m.armR.rotation.x,armRX,k);
+    m.armL.rotation.y=lerp(m.armL.rotation.y,armLY,k);
+    m.armR.rotation.y=lerp(m.armR.rotation.y,armRY,k);
     m.armL.rotation.z=lerp(m.armL.rotation.z,armLZ,k);
     m.armR.rotation.z=lerp(m.armR.rotation.z,armRZ,k);
     m.elbowL.rotation.x=lerp(m.elbowL.rotation.x,elL,k);
     m.elbowR.rotation.x=lerp(m.elbowR.rotation.x,elR,k);
     m.kneeL.rotation.x=0.05;m.kneeR.rotation.x=0.05;
+    if(n.style==='ranger'&&m.offhand.visible)alignBow(m,0.58,false,bowTwoHand);
 
     // gentle breeze on NPC capes & scarves
     const breeze=0.1+Math.sin(t*2.1+n.phase)*0.06;

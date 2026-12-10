@@ -5,8 +5,8 @@ A two-player, split-screen co-op adventure starring **Wren (Sister · Mage)** an
 **Play:** https://samueldn.github.io/lanternfall-isle/
 
 - **Two distinct sibling classes:**
-  - **Wren (Mage):** Wields arcane wands, floating orbs, and elemental staves; glides farther on starlight currents and casts **Arcane Nova** (`V`) to blast, chill, and mark foes.
-  - **Ash (Ranger):** Wields bows, hunting blades, axes, and spears; sprints faster, gathers extra wood, and channels **Mending Breeze** (`N`) woodland healing magic to heal himself and send healing wisps to Wren.
+  - **Wren (Mage):** Carries arcane and elemental staves upright like a walking stick; glides farther on starlight currents and casts **Arcane Nova** (`V`) to blast, chill, and mark foes.
+  - **Ash (Ranger):** Wields swords, bows, axes, and spears — starting with a sword in hand and bow on his back (swapping his sword onto his back when drawing his bow two-handed); sprints faster, gathers extra wood, and channels **Mending Breeze** (`N`) woodland healing magic to heal himself and send healing wisps to Wren.
 - **Kindred Bond:** Fighting side-by-side grants +40% faster ability recharge, quicker stamina regen, and **Bond Strike** combo damage when alternating hits on the same foe — plus unlockable sibling memories at every lantern.
 - Six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks, and Cinder Wastes
 - Six villages with quest givers and class-aware traders, and 27 shared quests

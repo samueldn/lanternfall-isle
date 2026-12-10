@@ -19,20 +19,21 @@ const MATS=['wood','flint','ore','crystal','ember','herb'];
 const FIRE_WOOD=3,FIRE_FLINT=1;
 
 const WEAPONS={
-  // --- Wren (Sister · Mage): wands, orbs, scepters & staves
-  wand:{name:'Starlight Wand',role:'mage',kind:'wand',dmg:1,cd:0.36,ranged:'arcane',spd:34,tier:0,col:0x7ff6ff},
-  emberwand:{name:'Kindling Rod',role:'mage',kind:'wand',dmg:2,cd:0.42,ranged:'fire',spd:30,elem:'fire',tier:1,col:0xff8b3d},
-  frostwand:{name:'Rime Scepter',role:'mage',kind:'wand',dmg:2,cd:0.44,ranged:'frost',spd:30,elem:'frost',tier:1,col:0x9fe6ff},
+  // --- Wren (Sister · Mage): arcane & elemental staves
+  wand:{name:'Starlight Staff',role:'mage',kind:'staff',dmg:1,cd:0.36,ranged:'arcane',spd:34,tier:0,col:0x7ff6ff},
+  emberwand:{name:'Kindling Staff',role:'mage',kind:'staff',dmg:2,cd:0.42,ranged:'fire',spd:30,elem:'fire',tier:1,col:0xff8b3d},
+  frostwand:{name:'Rime Staff',role:'mage',kind:'staff',dmg:2,cd:0.44,ranged:'frost',spd:30,elem:'frost',tier:1,col:0x9fe6ff},
   thornstaff:{name:'Briarwood Staff',role:'mage',kind:'staff',dmg:3,cd:0.54,ranged:'nature',spd:28,splash:2.4,tier:2,col:0x7ee068},
-  sunorb:{name:'Sunscar Focus',role:'mage',kind:'orb',dmg:2,cd:0.48,ranged:'solar',spd:34,multi:2,elem:'fire',tier:2,col:0xffd564},
+  sunorb:{name:'Sunscar Staff',role:'mage',kind:'staff',style:'orb',dmg:2,cd:0.48,ranged:'solar',spd:34,multi:2,elem:'fire',tier:2,col:0xffd564},
   glacierstaff:{name:'Glacier Spire',role:'mage',kind:'staff',dmg:4,cd:0.58,ranged:'frost',spd:30,splash:3.0,elem:'frost',tier:3,col:0x9eeeff},
   cinderstaff:{name:'Cinderheart Staff',role:'mage',kind:'staff',dmg:4,cd:0.58,ranged:'fire',spd:28,splash:3.2,elem:'fire',tier:3,col:0xff6a2a},
   elderstaff:{name:'Elderwood Staff',role:'mage',kind:'staff',dmg:5,cd:0.52,ranged:'nature',spd:32,multi:2,splash:2.8,tier:4,col:0x66e676},
-  solarstaff:{name:'Sunflare Scepter',role:'mage',kind:'orb',dmg:5,cd:0.54,ranged:'solar',spd:36,multi:3,elem:'fire',tier:4,col:0xffd859},
+  solarstaff:{name:'Sunflare Staff',role:'mage',kind:'staff',style:'orb',dmg:5,cd:0.54,ranged:'solar',spd:36,multi:3,elem:'fire',tier:4,col:0xffd859},
   mirestaff:{name:'Mire Staff',role:'mage',kind:'staff',dmg:5,cd:0.56,ranged:'poison',spd:27,splash:3.6,tier:4,col:0x8fd14f},
   aurorastaff:{name:'Aurora Conduit',role:'mage',kind:'staff',dmg:5,cd:0.54,ranged:'frost',spd:34,multi:2,splash:2.8,elem:'frost',tier:4,col:0x9ff6ff},
   starstaff:{name:'Starfall Staff',role:'mage',kind:'staff',dmg:5,cd:0.58,ranged:'star',spd:33,multi:3,splash:3.4,tier:4,col:0xc9b8ff},
-  // --- Ash (Brother · Ranger): bows, hunting knives, twin blades, axes & spears
+  // --- Ash (Brother · Ranger): swords, bows, blades, axes & spears
+  sword:{name:"Ranger's Sword",role:'ranger',kind:'sword',dmg:2,cd:0.34,reach:2.5,arc:1.55,chop:2,tier:0,col:0xd6dee6},
   bow:{name:'Woodland Bow',role:'ranger',kind:'bow',dmg:2,cd:0.5,ranged:'arrow',spd:38,tier:0,col:0x8a5a33},
   dirk:{name:"Ranger's Knife",role:'ranger',kind:'dagger',dmg:1,cd:0.24,reach:2.2,arc:1.35,chop:2,tier:0,col:0xd6dee6},
   axe:{name:'Woodsman Axe',role:'ranger',kind:'axe',dmg:3,cd:0.48,reach:2.4,arc:1.35,chop:3,tier:1,col:0xaab3bd},
@@ -113,14 +114,44 @@ function makeWeaponMesh(id){
       add(new THREE.BoxGeometry(0.35,0.1,0.4),gold,0,-0.98,0);
       break;}
     case 'bow':{
-      add(new THREE.TorusGeometry(0.64,0.036,6,18,Math.PI),blade,0,-0.12,0,0,Math.PI/2,Math.PI/2);
-      add(new THREE.CylinderGeometry(0.042,0.042,0.18,6),leather,0,-0.12,-0.62);
-      add(new THREE.BoxGeometry(0.012,1.26,0.012),MG(0xf2efe8),0,-0.12,0.0);
+      const tipY=id==='longbow'?0.72:0.64,tipZ=-0.26;
+      const curve=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0,tipY,tipZ),
+        new THREE.Vector3(0,tipY*0.78,-0.10),
+        new THREE.Vector3(0,tipY*0.36,0.025),
+        new THREE.Vector3(0,0,0),
+        new THREE.Vector3(0,-tipY*0.36,0.025),
+        new THREE.Vector3(0,-tipY*0.78,-0.10),
+        new THREE.Vector3(0,-tipY,tipZ),
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,22,0.028,7,false),blade));
+      // leather grip wrap right at origin (0,0,0) where the bow hand holds the wood
+      add(new THREE.CylinderGeometry(0.037,0.037,0.18,7),leather,0,0,0);
+      add(new THREE.CylinderGeometry(0.04,0.04,0.025,7),gold,0,0.095,0.005);
+      add(new THREE.CylinderGeometry(0.04,0.04,0.025,7),gold,0,-0.095,0.005);
+      add(new THREE.ConeGeometry(0.026,0.08,5),dark,0,tipY+0.02,tipZ-0.01,-0.45);
+      add(new THREE.ConeGeometry(0.026,0.08,5),dark,0,-tipY-0.02,tipZ-0.01,Math.PI+0.45);
+      // 2-segment bowstring so the string pulls back naturally to the draw hand
+      const strMat=MG(0xf2efe8),strGeo=new THREE.BoxGeometry(0.011,1,0.011);
+      const strTop=new THREE.Mesh(strGeo,strMat),strBot=new THREE.Mesh(strGeo,strMat);
+      g.add(strTop,strBot);
+      // nocked arrow (nock at arrow local z=0, shaft extending forward along +Z)
+      const arrow=new THREE.Group();
+      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.013,0.013,0.78,5),wood);
+      shaft.rotation.x=Math.PI/2;shaft.position.set(0,0,0.39);arrow.add(shaft);
+      const headMat=id==='emberbow'?MSU(0xff8a30,0.2,0.4,0xff4a00,0.95):id==='stormbow'?MSU(0x9ff6ff,0.2,0.4,0x55d8ff,0.95):MS(0xd6dee6,0.22,0.85);
+      const head=new THREE.Mesh(new THREE.ConeGeometry(0.036,0.14,4),headMat);
+      head.rotation.x=Math.PI/2;head.position.set(0,0,0.81);arrow.add(head);
+      const fletchMat=MS(id==='emberbow'?0xffa04a:id==='stormbow'?0x9ff6ff:0xf2eee4,0.8,0.02);
+      for(let i=0;i<3;i++){const fl=new THREE.Mesh(new THREE.BoxGeometry(0.008,0.055,0.12),fletchMat);fl.position.set(0,0,0.07);fl.rotation.z=i*TAU/3;arrow.add(fl);}
+      g.add(arrow);
       if(id==='stormbow'||id==='emberbow'){
         const gc=id==='emberbow'?0xff7a2a:0x9ff6ff,ge=id==='emberbow'?0xff4a00:0x55d8ff;
         const glow=MSU(gc,0.2,0.4,ge,0.9);
-        add(new THREE.OctahedronGeometry(0.07,0),glow,0,0.52,0);add(new THREE.OctahedronGeometry(0.07,0),glow,0,-0.76,0);
+        add(new THREE.OctahedronGeometry(0.065,0),glow,0,tipY,tipZ);add(new THREE.OctahedronGeometry(0.065,0),glow,0,-tipY,tipZ);
       }
+      g.userData.bow={tipY,tipZ,strTop,strBot,arrow};
+      poseBowString(g,tipZ,true);
       break;}
     case 'wand':{
       add(new THREE.CylinderGeometry(0.022,0.034,0.88,7),wood,0,-0.32,0);
@@ -138,16 +169,35 @@ function makeWeaponMesh(id){
       halo.name='halo';
       break;}
     case 'staff':{
-      add(new THREE.CylinderGeometry(0.036,0.048,1.72,7),wood,0,-0.45,0);
-      add(new THREE.CylinderGeometry(0.06,0.04,0.14,6),gold,0,-1.24,0);
-      for(let i=0;i<3;i++){const a=i/3*TAU;add(new THREE.BoxGeometry(0.03,0.22,0.03),gold,Math.cos(a)*0.11,-1.36,Math.sin(a)*0.11,0,0,-Math.cos(a)*0.25);}
-      add(new THREE.OctahedronGeometry(0.18,1),MSU(W.col,0.18,0.2,W.col,0.9),0,-1.44,0);
-      const halo=add(new THREE.TorusGeometry(0.25,0.018,6,16),MG(W.col),0,-1.44,0,Math.PI/3,0,0.4);
-      halo.name='halo';
+      // Built upright along +Y (grip at y=0, bottom ferrule near ground at -0.94, glowing finial above head at +0.94)
+      add(new THREE.CylinderGeometry(0.038,0.028,1.72,7),wood,0,-0.08,0);
+      add(new THREE.CylinderGeometry(0.044,0.044,0.22,7),leather,0,0,0);
+      add(new THREE.CylinderGeometry(0.032,0.022,0.12,6),gold,0,-0.92,0);
+      add(new THREE.CylinderGeometry(0.056,0.038,0.13,6),gold,0,0.74,0);
+      if(W.style==='orb'){
+        add(new THREE.TorusGeometry(0.2,0.022,6,16),gold,0,0.98,0,0,0,0);
+        add(new THREE.OctahedronGeometry(0.14,1),MSU(W.col,0.12,0.25,W.col,1.0),0,0.98,0);
+        const halo=add(new THREE.TorusGeometry(0.26,0.016,6,16),MG(W.col),0,0.98,0,Math.PI/2.4,0.3,0);
+        halo.name='halo';
+      } else {
+        for(let i=0;i<3;i++){const a=i/3*TAU;add(new THREE.BoxGeometry(0.028,0.22,0.028),gold,Math.cos(a)*0.1,0.88,Math.sin(a)*0.1,0,0,Math.cos(a)*0.24);}
+        add(new THREE.OctahedronGeometry(0.16,1),MSU(W.col,0.18,0.2,W.col,0.95),0,0.96,0);
+        const halo=add(new THREE.TorusGeometry(0.23,0.017,6,16),MG(W.col),0,0.96,0,Math.PI/3,0,0.4);
+        halo.name='halo';
+      }
       break;}
   }
-  if(W.elem&&W.kind!=='wand'&&W.kind!=='orb'&&W.kind!=='staff'){const e=new THREE.Mesh(new THREE.OctahedronGeometry(0.065,0),MG(W.elem==='fire'?0xffa834:0xbff4ff));e.position.set(0,-0.12,0.045);g.add(e);}
+  if(W.elem&&W.kind!=='wand'&&W.kind!=='orb'&&W.kind!=='staff'&&W.kind!=='bow'){const e=new THREE.Mesh(new THREE.OctahedronGeometry(0.065,0),MG(W.elem==='fire'?0xffa834:0xbff4ff));e.position.set(0,-0.12,0.045);g.add(e);}
   return g;
+}
+function poseBowString(bowMesh,nockZ,showArrow=true){
+  const b=bowMesh&&bowMesh.userData&&bowMesh.userData.bow;
+  if(!b)return;
+  const dz=nockZ-b.tipZ,len=Math.hypot(b.tipY,dz),ang=Math.atan2(dz,b.tipY);
+  b.strTop.scale.y=len;b.strTop.position.set(0,b.tipY*0.5,(b.tipZ+nockZ)*0.5);b.strTop.rotation.x=-ang;
+  b.strBot.scale.y=len;b.strBot.position.set(0,-b.tipY*0.5,(b.tipZ+nockZ)*0.5);b.strBot.rotation.x=ang;
+  b.arrow.visible=showArrow;
+  b.arrow.position.set(-0.028,0.02,nockZ);
 }
 
 // ------------------------------------------------------------ pickups
@@ -232,7 +282,7 @@ const BIOME_MAT={meadow:'flint',forest:'ore',desert:'ore',marsh:'herb',frost:'cr
 function giveWeapon(p,spec,quiet){
   const id=resolveWeapon(spec,p.role);
   if(p.weapons.some(w=>w.id===id)){p.coins+=20;if(!quiet)toast(p,`You already have ${wName(id)} · +20 🪙 instead`);return false;}
-  p.weapons.push({id,lvl:0});if(!quiet)toast(p,`New ${p.role==='mage'?'arcane':'ranger'} gear: ${wName(id)}!<br><span style="font-size:14px">${TIER_NAME[WEAPONS[id].tier]} · switch with <b>${keyLabel(p,'swap')}</b></span>`,3.6);
+  p.weapons.push({id,lvl:0});if(typeof updateBackWeapon==='function')updateBackWeapon(p);if(!quiet)toast(p,`New ${p.role==='mage'?'arcane':'ranger'} gear: ${wName(id)}!<br><span style="font-size:14px">${TIER_NAME[WEAPONS[id].tier]} · switch with <b>${keyLabel(p,'swap')}</b></span>`,3.6);
   return true;
 }
 function openChest(p,c){
