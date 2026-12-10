@@ -1,28 +1,32 @@
 # Lanternfall Isle
 
-A two-player, split-screen co-op adventure in the browser. Eight lanterns have gone dark across a vast isle, and it takes two to light each one.
+A two-player, split-screen co-op adventure starring **Wren (Sister · Mage)** and **Ash (Brother · Ranger)** — children of the last Lanternkeepers. Ten winters after the eight great lanterns went dark in a storm, they carry a split Kindred Charm and a promise never to walk in the dark alone.
 
 **Play:** https://samueldn.github.io/lanternfall-isle/
 
-- Six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks and the Cinder Wastes
-- Six villages with quest givers and traders, and 27 quests
-- 17 monster types plus 5 bosses
-- 18 weapons with upgrades, plus food, potions, materials and chests
-- Climbing, gliding, swimming, cooking, campfire save points and fast travel
+- **Two distinct sibling classes:**
+  - **Wren (Mage):** Wields arcane wands, floating orbs, and elemental staves; glides farther on starlight currents and casts **Arcane Nova** (`V`) to blast, chill, and mark foes.
+  - **Ash (Ranger):** Wields bows, hunting blades, axes, and spears; sprints faster, gathers extra wood, and channels **Mending Breeze** (`N`) woodland healing magic to heal himself and send healing wisps to Wren.
+- **Kindred Bond:** Fighting side-by-side grants +40% faster ability recharge, quicker stamina regen, and **Bond Strike** combo damage when alternating hits on the same foe — plus unlockable sibling memories at every lantern.
+- Six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks, and Cinder Wastes
+- Six villages with quest givers and class-aware traders, and 27 shared quests
+- 17 monster types plus 5 bosses dropping paired Mage & Ranger legendaries, plus ambient island wildlife
+- Climbing, gliding, swimming, cooking, campfire save points, and fast travel
 
 ## Controls
 
-| | Wren (left screen) | Ash (right screen) |
+| | Wren · Sister · Mage (left) | Ash · Brother · Ranger (right) |
 |---|---|---|
 | Move | W A S D | Arrow keys |
 | Turn camera | Q / E | ; / ' |
 | Jump · glide | Space | Enter |
 | Sprint | Left Shift | Right Shift |
-| Attack | F | / |
+| Cast / Attack | F | / |
+| Special Ability | **V** (Arcane Nova) | **N** (Mending Breeze) |
 | Interact · talk · buy | R | . |
 | Eat · drink potion | C | , |
-| Swap weapon · next offer | G | M |
+| Swap gear · next offer | G | M |
 
-Gamepads work too. Esc pauses and shows the world map.
+Gamepads work too (`RT` casts Arcane Nova / Mending Breeze). Esc pauses and opens the world map & sibling memory journal.
 
 Built with [three.js](https://threejs.org/). No build step: open `index.html` through any static web server.

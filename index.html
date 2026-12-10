@@ -25,6 +25,14 @@
   .stam .fill{height:100%;background:linear-gradient(90deg,#6fd38a,#c8f78d)}
   .stam.ex .fill{background:linear-gradient(90deg,#e04f4f,#f08a5d)}
   .stam.tonic .fill{background:linear-gradient(90deg,#ffd34d,#fff3a8)}
+  .abil{position:relative;min-width:178px;height:22px;border-radius:999px;background:rgba(10,14,24,.78);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+  .abil .afill{position:absolute;inset:0;width:100%;opacity:.42;transition:width .08s linear}
+  .abil.mage .afill{background:linear-gradient(90deg,#2ab8d8,#8ff6ff)}
+  .abil.ranger .afill{background:linear-gradient(90deg,#39a86b,#9effb8)}
+  .abil.ready{border-color:rgba(255,255,255,.55);box-shadow:0 0 10px rgba(159,246,255,.32)}
+  .abil.ranger.ready{box-shadow:0 0 10px rgba(125,255,176,.34)}
+  .abil span{position:relative;z-index:1}
+  .bond{display:none;background:rgba(42,30,10,.78);border:1px solid rgba(255,209,102,.55);color:#ffe49c;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;letter-spacing:.03em;box-shadow:0 0 10px rgba(255,209,102,.25)}
   .inv{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:14px;line-height:1.45}
   .quests{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12.5px;line-height:1.5;display:none}
   .quests span{color:var(--gold);margin-left:4px} .quests .qd{color:#7dffb0} .quests .qd span{color:#7dffb0}
@@ -41,7 +49,7 @@
   .name{position:absolute;bottom:14px;left:14px;font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
     padding:4px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
   #hud0 .name{color:var(--p1)} #hud1 .name{color:var(--p2)}
-  .keys{position:absolute;bottom:14px;right:14px;font-size:11px;color:var(--muted);background:var(--panel);border-radius:8px;padding:4px 8px;max-width:62%;text-align:right}
+  .keys{position:absolute;bottom:14px;right:14px;font-size:11px;color:var(--muted);background:var(--panel);border-radius:8px;padding:4px 8px;max-width:65%;text-align:right}
   .prompt{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);
     padding:8px 14px;border-radius:10px;font-size:15px;display:none;white-space:nowrap;text-align:center;line-height:1.5}
   .prompt .bar{display:inline-block;width:80px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-left:8px;vertical-align:middle;overflow:hidden}
@@ -60,11 +68,15 @@
   .card{max-width:1000px;width:100%;max-height:94vh;overflow:auto;background:rgba(14,18,30,.93);border:1px solid var(--line);
     border-radius:18px;padding:24px 28px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;margin:0;color:#ffd98a;letter-spacing:.01em}
-  .tagline{margin:4px 0 16px;color:var(--muted);font-size:17px}
+  .tagline{margin:4px 0 12px;color:var(--muted);font-size:17px}
+  .lore{background:rgba(255,217,138,.07);border:1px solid rgba(255,217,138,.24);border-left:3px solid var(--gold);border-radius:10px;
+    padding:10px 14px;margin:0 0 14px;font-size:13.8px;line-height:1.5;color:#ede5d2}
+  .lore b{color:#ffe49c}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
-  .col h2{margin:0 0 8px;font-size:17px} .col.p1 h2{color:var(--p1)} .col.p2 h2{color:var(--p2)}
-  table{border-collapse:collapse;font-size:14px;width:100%} td{padding:2px 0;vertical-align:top} td:first-child{color:var(--muted);width:50%}
+  .col h2{margin:0 0 4px;font-size:17px} .col.p1 h2{color:var(--p1)} .col.p2 h2{color:var(--p2)}
+  .rolebio{margin:0 0 8px;font-size:12.5px;color:#cfc9ba;line-height:1.4}
+  table{border-collapse:collapse;font-size:14px;width:100%} td{padding:2px 0;vertical-align:top} td:first-child{color:var(--muted);width:52%}
   kbd{display:inline-block;background:#26304a;border:1px solid #3c4a6e;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-family:inherit;font-size:12.5px;margin-right:2px}
   .tips{columns:2;font-size:13.5px;color:#ddd6c4;margin:14px 0 8px;padding-left:18px} .tips li{margin-bottom:4px;break-inside:avoid}
   .pad{font-size:13px;color:var(--muted);margin:8px 0 14px}
@@ -76,7 +88,7 @@
   #worldmap{width:440px;height:440px;border-radius:12px;border:1px solid var(--line);background:#1d5a86;max-width:100%}
   #questlog{flex:1;min-width:260px;font-size:13.5px;max-height:440px;overflow:auto}
   #questlog h3{margin:0 0 6px;font-size:16px;color:#ffd98a} #questlog .ql{margin-bottom:8px} #questlog span{color:var(--gold)} #questlog small{color:var(--muted)}
-  #victory .card{text-align:center;max-width:560px}
+  #victory .card{text-align:center;max-width:580px}
   #victory h1{font-size:38px}
   @media (max-width:700px){ .cols{grid-template-columns:1fr} .tips{columns:1} h1{font-size:34px} }
 </style>
@@ -92,54 +104,56 @@
 <div class="overlay" id="title">
   <div class="card">
     <h1>Lanternfall Isle</h1>
-    <p class="tagline">Eight lanterns have gone dark across a vast isle. It takes two to light each one.</p>
+    <p class="tagline">A brother and sister. Eight darkened lanterns. A promise never to walk in the dark alone.</p>
+    <p class="lore">Ten winters ago, the eight great lanterns failed in a single storm — and the last Lanternkeepers vanished trying to hold the flame. They left their children a split <b>Kindred Charm</b> and one vow: <i>“Never let the other walk in the dark.”</i> Now <b>Wren</b> carries her mother's starlight magic as a <b>Mage</b>, while her brother <b>Ash</b> scouts the wilds as a <b>Ranger</b> with gentle mending magic to watch over her.</p>
     <div id="mapwrap"><canvas id="worldmap" width="440" height="440"></canvas><div id="questlog"></div></div>
     <div class="cols">
-      <div class="col p1"><h2>Wren · Player 1 (left screen)</h2>
+      <div class="col p1"><h2>Wren · Sister · Mage (left screen)</h2>
+        <p class="rolebio">Wields wands, orbs &amp; elemental staves. Glides farther on starlight currents and unleashes <b>✦ Arcane Nova</b> to blast, chill &amp; mark foes.</p>
         <table>
           <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
           <tr><td>Turn camera</td><td><kbd>Q</kbd><kbd>E</kbd></td></tr>
-          <tr><td>Jump · glide (in air)</td><td><kbd>Space</kbd></td></tr>
+          <tr><td>Jump · starlight glide</td><td><kbd>Space</kbd></td></tr>
           <tr><td>Sprint</td><td><kbd>Left Shift</kbd></td></tr>
-          <tr><td>Attack</td><td><kbd>F</kbd></td></tr>
+          <tr><td>Cast spell</td><td><kbd>F</kbd></td></tr>
+          <tr><td><b>✦ Arcane Nova</b></td><td><kbd>V</kbd></td></tr>
           <tr><td>Interact · talk · buy</td><td><kbd>R</kbd></td></tr>
           <tr><td>Eat · drink potion</td><td><kbd>C</kbd></td></tr>
-          <tr><td>Swap weapon · next offer</td><td><kbd>G</kbd></td></tr>
+          <tr><td>Swap staff · next offer</td><td><kbd>G</kbd></td></tr>
         </table>
       </div>
-      <div class="col p2"><h2>Ash · Player 2 (right screen)</h2>
+      <div class="col p2"><h2>Ash · Brother · Ranger (right screen)</h2>
+        <p class="rolebio">Wields bows, hunting blades, axes &amp; spears. Sprints faster, gathers extra wood, and casts <b>🌿 Mending Breeze</b> to heal himself &amp; Wren.</p>
         <table>
           <tr><td>Move</td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
           <tr><td>Turn camera</td><td><kbd>;</kbd><kbd>'</kbd></td></tr>
           <tr><td>Jump · glide (in air)</td><td><kbd>Enter</kbd></td></tr>
-          <tr><td>Sprint</td><td><kbd>Right Shift</kbd></td></tr>
-          <tr><td>Attack</td><td><kbd>/</kbd></td></tr>
+          <tr><td>Fleetfoot sprint</td><td><kbd>Right Shift</kbd></td></tr>
+          <tr><td>Shoot bow · slash</td><td><kbd>/</kbd></td></tr>
+          <tr><td><b>🌿 Mending Breeze</b></td><td><kbd>N</kbd></td></tr>
           <tr><td>Interact · talk · buy</td><td><kbd>.</kbd></td></tr>
           <tr><td>Eat · drink potion</td><td><kbd>,</kbd></td></tr>
-          <tr><td>Swap weapon · next offer</td><td><kbd>M</kbd></td></tr>
+          <tr><td>Swap bow/blade · next offer</td><td><kbd>M</kbd></td></tr>
         </table>
       </div>
     </div>
-    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick moves, right stick turns the camera, A jumps or glides, X attacks, B interacts, Y eats, RB swaps weapon, LB sprints.</p>
+    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick moves, right stick turns camera, A jumps/glides, X attacks/casts, <b>RT uses Arcane Nova / Mending Breeze</b>, B interacts, Y eats, RB swaps gear, LB sprints.</p>
     <ul class="tips">
-      <li>Six villages dot the isle. People marked <b style="color:#ffd166">!</b> have quests; <b style="color:#7dffb0">?</b> means you can hand one in. Quests are shared, and you both get the rewards.</li>
-      <li>Traders (🪙) sell potions and weapons, brew bogroot into potions, and upgrade your weapon with ore, frost crystals and emberstone.</li>
-      <li>Six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks and the Cinder Wastes. Each has its own monsters and a boss marked ☠.</li>
-      <li>Stand on <b>both</b> stone plates at once to light a lantern. Each gives you a heart and more stamina.</li>
-      <li>Open chests for coins, potions, materials and weapons. Bosses drop legendary weapons.</li>
-      <li>Light campfires with 3 🪵 and 1 🪨. At a lit fire, press swap to pick a destination, then hold interact and press swap to travel there.</li>
-      <li>Climb cliffs by walking into them. Jump, then jump again in mid-air to glide. Stamina tonics ⚡ kick in automatically when you run out.</li>
-      <li>Bats and Bone Archers come out at night. Stay off the lava in the Cinder Wastes!</li>
-      <li>If one of you falls, the other can stand close and hold interact to revive them. Esc opens the world map.</li>
+      <li><b>💛 Kindred Bond:</b> Stay near your sibling for +40% faster ability recharge, quicker stamina recovery, and bonus <b>Bond Strike</b> damage when you alternate hits on the same foe!</li>
+      <li><b>Ash's Mending Breeze (<kbd>N</kbd>):</b> Heals Ash &amp; Wren, restores stamina, sends a homing healing wisp to Wren from afar, and helps revive her if she falls.</li>
+      <li><b>Class Gear:</b> Chests, traders (🪙), quests, and bosses grant arcane staves/orbs for Wren and bows/blades/spears for Ash — upgraded with ore, frost crystals &amp; emberstone.</li>
+      <li>Stand on <b>both</b> stone plates at once to relight each lantern, unlock sibling memories of your parents, and gain +1 heart and stamina.</li>
+      <li>Six villages &amp; six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks, and Cinder Wastes — each with its own boss (☠).</li>
+      <li>Light campfires with 3 🪵 and 1 🪨. At a lit fire, press swap to pick a destination, then hold interact + swap to travel together. Esc opens the map &amp; memory journal.</li>
     </ul>
-    <div class="row"><button id="startBtn">Start adventure</button><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map</span></div>
+    <div class="row"><button id="startBtn">Start adventure</button><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map &amp; journal</span></div>
   </div>
 </div>
 
 <div class="overlay hidden" id="victory">
   <div class="card">
     <h1>The isle is bright again</h1>
-    <p class="tagline">All eight lanterns are burning. Wren and Ash did it together.</p>
+    <p class="tagline">All eight lanterns are burning. Wren and Ash kept their parents' promise — neither walked in the dark alone.</p>
     <p id="vstats" class="hint"></p>
     <button id="keepBtn">Keep exploring</button>
   </div>

@@ -18,11 +18,11 @@ const ETYPES={
   imp:{name:'Ember Imp',model:'imp',col:0xe04a2a,hp:4,dmg:2,speed:5,reach:1.8,windup:0.7,aggro:26,radius:0.5,scale:1,fly:1.2,ai:'ranged',proj:'fire',range:19,coins:[3,6],drops:{ember:0.4}},
   magmagolem:{name:'Magma Golem',model:'golem',col:0x2e2624,acc:0xff6a1a,hp:18,dmg:6,speed:3,reach:3,windup:1.0,aggro:18,radius:1.1,scale:1.6,heavy:true,coins:[8,14],drops:{ember:1}},
   // bosses
-  brambleking:{name:'The Bramble King',model:'thorn',club:true,col:0x4a2a1a,acc:0x6fbf4a,hp:60,dmg:5,speed:4.2,reach:4.6,windup:1.0,aggro:26,radius:2,scale:3.4,boss:true,heavy:true,slam:true,coins:[60,60],weapon:'thornreaver'},
-  colossus:{name:'The Dune Colossus',model:'golem',col:0xd9b47a,acc:0xffd166,hp:80,dmg:6,speed:3.2,reach:5,windup:1.1,aggro:26,radius:2.2,scale:3.2,boss:true,heavy:true,slam:true,coins:[80,80],weapon:'sunsplitter'},
-  bogmother:{name:'The Bog Mother',model:'toad',col:0x3f5a2a,hp:70,dmg:5,speed:4.5,reach:4.5,windup:0.9,aggro:26,radius:2.2,scale:3.4,ai:'hop',boss:true,heavy:true,volley:'poison',coins:[70,70],weapon:'mirestaff'},
-  alpha:{name:'The Frost Alpha',model:'wolf',col:0xf4f8fb,hp:70,dmg:5,speed:9,reach:3.8,windup:0.7,aggro:28,radius:1.6,scale:2.6,boss:true,heavy:true,slam:true,volley:'frost',coins:[80,80],weapon:'frostfang'},
-  titan:{name:'The Magma Titan',model:'golem',col:0x2a2220,acc:0xff5a1a,hp:100,dmg:7,speed:3,reach:5.2,windup:1.1,aggro:28,radius:2.3,scale:3.6,boss:true,heavy:true,slam:true,volley:'fire',coins:[120,120],weapon:'moonblade'},
+  brambleking:{name:'The Bramble King',model:'thorn',club:true,col:0x4a2a1a,acc:0x6fbf4a,hp:60,dmg:5,speed:4.2,reach:4.6,windup:1.0,aggro:26,radius:2,scale:3.4,boss:true,heavy:true,slam:true,coins:[60,60],weapon:{mage:'elderstaff',ranger:'thornreaver'}},
+  colossus:{name:'The Dune Colossus',model:'golem',col:0xd9b47a,acc:0xffd166,hp:80,dmg:6,speed:3.2,reach:5,windup:1.1,aggro:26,radius:2.2,scale:3.2,boss:true,heavy:true,slam:true,coins:[80,80],weapon:{mage:'solarstaff',ranger:'stormbow'}},
+  bogmother:{name:'The Bog Mother',model:'toad',col:0x3f5a2a,hp:70,dmg:5,speed:4.5,reach:4.5,windup:0.9,aggro:26,radius:2.2,scale:3.4,ai:'hop',boss:true,heavy:true,volley:'poison',coins:[70,70],weapon:{mage:'mirestaff',ranger:'mirefangs'}},
+  alpha:{name:'The Frost Alpha',model:'wolf',col:0xf4f8fb,hp:70,dmg:5,speed:9,reach:3.8,windup:0.7,aggro:28,radius:1.6,scale:2.6,boss:true,heavy:true,slam:true,volley:'frost',coins:[80,80],weapon:{mage:'aurorastaff',ranger:'frostfang'}},
+  titan:{name:'The Magma Titan',model:'golem',col:0x2a2220,acc:0xff5a1a,hp:100,dmg:7,speed:3,reach:5.2,windup:1.1,aggro:28,radius:2.3,scale:3.6,boss:true,heavy:true,slam:true,volley:'fire',coins:[120,120],weapon:{mage:'starstaff',ranger:'moonblade'}},
 };
 
 // ------------------------------------------------------------ models (articulated PBR rigs)
@@ -475,7 +475,7 @@ function spawnEnemy(type,x,z,home){
   const e={type,T,...m,pos:new THREE.Vector3(x,heightAt(x,z),z),spawn:{x,z},home:home||{x,z},kb:new THREE.Vector3(),hp:T.hp,maxHp:T.hp,
     alive:true,dyingT:0,state:'idle',t:rr(0,2),wx:x,wz:z,facing:rand()*TAU,prevFacing:0,vx:0,vz:0,roll:0,slopePitch:0,recoil:0,
     hurtT:0,radius:T.radius,speed:T.speed,reach:T.reach,windup:T.windup,dmg:T.dmg,aggro:T.aggro,
-    tgt:null,bobT:rand()*6,slowT:0,burnT:0,burnTick:0,provoked:false,slamCd:4,volleyCd:3,hopT:rand(),wasHopAir:false,sq:1,sqVel:0,
+    tgt:null,bobT:rand()*6,slowT:0,burnT:0,burnTick:0,markRole:null,markT:0,provoked:false,slamCd:4,volleyCd:3,hopT:rand(),wasHopAir:false,sq:1,sqVel:0,
     prevStep:0,grazeT:rand()*4,near:false,boss:!!T.boss,lastHitBy:null};
   e.prevFacing=e.facing;
   enemies.push(e);return e;
@@ -522,15 +522,26 @@ for(const l of lairDefs){const e=spawnEnemy(l.boss,l.x,l.z,{x:l.x,z:l.z});e.lair
 
 // ------------------------------------------------------------ projectiles
 const projs=[];
-const PROJ_LOOK={arrow:{geo:new THREE.BoxGeometry(0.06,0.06,0.8),col:0x8a5a33},fire:{geo:new THREE.IcosahedronGeometry(0.3,0),col:0xff7a22},frost:{geo:new THREE.OctahedronGeometry(0.3,0),col:0x9fe6ff},
-  poison:{geo:new THREE.IcosahedronGeometry(0.32,0),col:0x8fd14f},star:{geo:new THREE.OctahedronGeometry(0.32,0),col:0xd9c8ff},sand:{geo:new THREE.IcosahedronGeometry(0.28,0),col:0xe2c08a}};
+const PROJ_LOOK={
+  arrow:{geo:new THREE.BoxGeometry(0.06,0.06,0.85),col:0x8a5a33},
+  firearrow:{geo:new THREE.BoxGeometry(0.07,0.07,0.9),col:0xff822e},
+  arcane:{geo:new THREE.OctahedronGeometry(0.24,0),col:0x7ff6ff},
+  nature:{geo:new THREE.OctahedronGeometry(0.28,0),col:0x78ee6e},
+  solar:{geo:new THREE.OctahedronGeometry(0.27,0),col:0xffd85a},
+  fire:{geo:new THREE.IcosahedronGeometry(0.3,0),col:0xff7a22},
+  frost:{geo:new THREE.OctahedronGeometry(0.3,0),col:0x9fe6ff},
+  poison:{geo:new THREE.IcosahedronGeometry(0.32,0),col:0x8fd14f},
+  star:{geo:new THREE.OctahedronGeometry(0.32,0),col:0xd9c8ff},
+  sand:{geo:new THREE.IcosahedronGeometry(0.28,0),col:0xe2c08a},
+};
+const isArrowType=t=>t==='arrow'||t==='firearrow';
 function spawnProj(o){
-  const L=PROJ_LOOK[o.type],m=new THREE.Mesh(L.geo,MG(L.col));m.position.set(o.x,o.y,o.z);
+  const L=PROJ_LOOK[o.type]||PROJ_LOOK.arcane,m=new THREE.Mesh(L.geo,MG(L.col));m.position.set(o.x,o.y,o.z);
   m.lookAt(o.x+o.dx,o.y+o.dy,o.z+o.dz);scene.add(m);
-  projs.push({...o,m,vx:o.dx*o.spd,vy:o.dy*o.spd,vz:o.dz*o.spd,life:o.life||2.6,grav:o.type==='arrow'?4:0});
+  projs.push({...o,m,vx:o.dx*o.spd,vy:o.dy*o.spd,vz:o.dz*o.spd,life:o.life||2.6,grav:isArrowType(o.type)?4:0});
 }
 function explodeProj(pr){
-  const x=pr.m.position.x,y=pr.m.position.y,z=pr.m.position.z;burst(x,y,z,PROJ_LOOK[pr.type].col,pr.splash?16:5,pr.splash?6:3,0.45);
+  const x=pr.m.position.x,y=pr.m.position.y,z=pr.m.position.z;burst(x,y,z,(PROJ_LOOK[pr.type]||PROJ_LOOK.arcane).col,pr.splash?16:5,pr.splash?6:3,0.45);
   if(pr.splash&&pr.owner!=='enemy'){for(const e of enemies){if(!e.alive||!e.near)continue;const d=Math.hypot(e.pos.x-x,e.pos.z-z);if(d<pr.splash+e.radius)damageEnemy(e,Math.ceil(pr.dmg*0.6),pr.owner,{elem:pr.elem,dx:e.pos.x-x,dz:e.pos.z-z,kb:5});}}
   scene.remove(pr.m);pr.dead=true;
 }
@@ -538,7 +549,7 @@ function updateProjs(dt){
   for(const pr of projs){
     if(pr.dead)continue;pr.life-=dt;pr.vy-=pr.grav*dt;
     const p=pr.m.position;p.x+=pr.vx*dt;p.y+=pr.vy*dt;p.z+=pr.vz*dt;
-    if(pr.type!=='arrow'){pr.m.rotation.x+=dt*6;pr.m.rotation.y+=dt*5;}else pr.m.lookAt(p.x+pr.vx,p.y+pr.vy,p.z+pr.vz);
+    if(!isArrowType(pr.type)){pr.m.rotation.x+=dt*6;pr.m.rotation.y+=dt*5;}else pr.m.lookAt(p.x+pr.vx,p.y+pr.vy,p.z+pr.vz);
     if(pr.life<=0||p.y<heightAt(p.x,p.z)){explodeProj(pr);continue;}
     if(pr.owner==='enemy'){
       for(const pl of players){if(pl.downed)continue;const dx=pl.pos.x-p.x,dz=pl.pos.z-p.z,dy=pl.pos.y+1-p.y;
@@ -561,11 +572,19 @@ function fireAt(e,tgt,type,spread=0){
 // ------------------------------------------------------------ damage & death
 function damageEnemy(e,dmg,p,o={}){
   if(!e.alive)return;
-  e.hp-=dmg;e.hurtT=0.26;e.recoil=1.0;e.provoked=true;e.lastHitBy=p;
+  // Kindred Bond combo strike when siblings alternate hits on the same foe
+  let bonus=0;
+  if(p&&p.role){
+    if(e.markT>0&&e.markRole&&e.markRole!==p.role){
+      bonus=2;e.markT=0;e.markRole=null;
+      burst(e.pos.x,e.pos.y+1.1*e.T.scale+(e.T.fly||0),e.pos.z,0xffe066,14,6,0.5);
+    } else {e.markRole=p.role;e.markT=5;}
+  }
+  e.hp-=(dmg+bonus);e.hurtT=0.26;e.recoil=1.0;e.provoked=true;e.lastHitBy=p;
   if(e.T.model==='slime'){e.sqVel-=5.5;}
   const nd=Math.hypot(o.dx||0,o.dz||0)||1,kb=(o.kb||10)*(e.T.heavy?0.35:1)*(e.boss?0.3:1);
   e.kb.set((o.dx||0)/nd*kb,0,(o.dz||0)/nd*kb);
-  if(o.elem==='frost'){e.slowT=2.5;burst(e.pos.x,e.pos.y+1,e.pos.z,0xbff2ff,6,3,0.4);}
+  if(o.elem==='frost'){e.slowT=2.8;burst(e.pos.x,e.pos.y+1,e.pos.z,0xbff2ff,6,3,0.4);}
   if(o.elem==='fire'){e.burnT=3;}
   if(!e.T.heavy&&e.state==='windup'){e.state='recover';e.t=0.45;}
   if(e.state==='idle'||e.state==='return'){e.state='chase';}
@@ -582,7 +601,8 @@ function killEnemy(e,p){
   if(e.boss){
     e.defeated=true;if(e.skull)e.skull.visible=false;
     for(const pl of players){pl.coins+=c;giveWeapon(pl,e.T.weapon,true);}
-    toastAll(`☠ ${e.T.name} is defeated! ☠<br><span style="font-size:15px">+${c} 🪙 each · you both got ${wName(e.T.weapon)}</span>`,5);
+    const mw=resolveWeapon(e.T.weapon,'mage'),rw=resolveWeapon(e.T.weapon,'ranger');
+    toastAll(`☠ ${e.T.name} is defeated! ☠<br><span style="font-size:15px">+${c} 🪙 each · Wren got ${wName(mw)} · Ash got ${wName(rw)}</span>`,5.5);
     for(let i=0;i<2;i++)addPickup('goldapple',e.pos.x+rr(-2,2),e.pos.z+rr(-2,2),false);
   } else if(p&&c>0){p.coins+=c;}
   questEvent('kill',e.type);
@@ -869,7 +889,7 @@ function updateEnemy(e,dt,t=0){
   e.near=md<170&&!asleep;e.g.visible=e.near;
   if(!e.near){e.shadow.visible=false;if(e.slamRing)e.slamRing.visible=false;return;}
   if(md>130&&e.state==='idle'){updateShadow(e.shadow,e.pos.x,e.pos.y,e.pos.z,Math.max(0.55,T.radius*1.15),false);return;}
-  e.hurtT=Math.max(0,e.hurtT-dt);e.t-=dt;e.slowT=Math.max(0,e.slowT-dt);e.slamCd-=dt;e.volleyCd-=dt;
+  e.hurtT=Math.max(0,e.hurtT-dt);e.t-=dt;e.slowT=Math.max(0,e.slowT-dt);e.markT=Math.max(0,e.markT-dt);e.slamCd-=dt;e.volleyCd-=dt;
   if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=1;burst(e.pos.x,e.pos.y+1,e.pos.z,0xff8a2a,6,3,0.5);e.hp-=1;e.hurtT=0.15;if(e.hp<=0){killEnemy(e,e.lastHitBy);return;}}}
   const homeD=Math.hypot(e.pos.x-e.home.x,e.pos.z-e.home.z),leash=e.boss?40:65;
   const aggro=T.passive&&!e.provoked?0:e.aggro;

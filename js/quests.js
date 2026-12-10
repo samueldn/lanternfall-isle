@@ -1,45 +1,65 @@
-// ============================================================ quests, NPCs, traders
+// ============================================================ quests, story lore, NPCs, traders
+const STORY_BACKSTORY=`Ten winters ago, the eight great lanterns of the isle went dark in a single storm — and the last Lanternkeepers vanished trying to hold the flame. They left their two children only a split Kindred Charm and a promise: “Never let the other walk in the dark.” Now grown, Wren carries her mother's starlight magic as a Mage, while her brother Ash walks the wilds as a Ranger with gentle mending magic to watch over her.`;
+const LANTERN_LORE={
+  'Glade Lantern':'Wren: “Mom taught me my first spark right here.” · Ash: “And I had to patch your singed sleeve after. Still got your back, sis.”',
+  'Heartstone Lantern':'Ash: “Remember how Dad said these plates only answer two hearts beating in rhythm?” · Wren: “Guess they were always meant for us.”',
+  'Grove Lantern':'Wren: “Even the Gloomwood feels warmer now.” · Ash: “Stay close — my arrows will clear the shadows while your spells light the way.”',
+  'Dune Lantern':'Ash: “The heat out here is brutal — drink up, Wren.” · Wren: “Stop fussing, little brother… okay, maybe keep that healing breeze ready.”',
+  'Hollow Lantern':'Wren: “This lantern hummed the night our parents left.” · Ash: “Their footprints went north from the fen. We’re getting closer.”',
+  'Tidewatch Lantern':'Ash: “We actually made it across the open sea!” · Wren: “Told you my glider and your stubbornness could cross anything.”',
+  'Summit Lantern':'Wren: “Look at the whole isle from up here… Mom’s cloak clasp was wedged in the stone.” · Ash: “They held the peak until dawn. Now we finish it.”',
+  'Ember Lantern':'Ash: “Through ash and lava, side by side.” · Wren: “Just like we promised — neither of us walks in the dark again.”',
+};
+const BIOME_BANTER={
+  forest:'Ash: “Gloomwood ahead — stay behind my bow if the spiders drop.” · Wren: “Please, my starlight hits twice as far!”',
+  desert:'Wren: “Sunscar Desert… my wand feels warmer already.” · Ash: “Save your stamina for the mesas — I’ll keep us patched up.”',
+  marsh:'Ash: “Bogroot grows thick in Mirewater Fen — good for potions.” · Wren: “Just don’t let a Mire Toad swallow your boots.”',
+  frost:'Wren: “Brrr… Rimefang Peaks! Our parents came up here on Lanternfall Night.” · Ash: “Stay near my campfire, sis. We climb together.”',
+  ember:'Ash: “Watch the lava cracks in the Cinder Wastes!” · Wren: “Stay close so our Kindred Bond holds — we’ve got this.”',
+};
+const unlockedMemories=[],seenBiomes=new Set(['meadow']);
+
 const GIVERS={hearth:'Elder Maren',forest:'Ranger Odo',desert:'Sefa the Caravan Queen',marsh:'Ysolde the Bog Witch',frost:'Jarl Hilde',ember:'Brannoc the Smith'};
 const TRADERS={hearth:'Pip the Peddler',forest:'Fern',desert:'Old Kadir',marsh:'Mossbeard',frost:'Sigrun',ember:'Ashka'};
 const LM=id=>landmarkDefs.find(l=>l.id===id);
 const QUESTS=[
-  {id:'h1',v:'hearth',title:'Kindling',desc:'Light 2 campfires out in the wilds.',type:'fires',n:2,reward:{coins:20,items:{potion:2}}},
-  {id:'h2',v:'hearth',title:'Thorns in the Meadow',desc:'Defeat 6 Thornlings.',type:'kill',target:'thornling',n:6,reward:{coins:15,weapon:'iron'}},
-  {id:'h3',v:'hearth',title:'Boar Hunt',desc:'Bring Maren 4 🍖 meat. Bristleback boars roam the meadows.',type:'gather',target:'meat',n:4,reward:{coins:20,weapon:'bow'}},
-  {id:'h4',v:'hearth',title:'First Light',desc:'Light the Glade Lantern together.',type:'lantern',target:'Glade Lantern',n:1,reward:{coins:30,items:{honey:2}}},
-  {id:'h5',v:'hearth',title:'The Old Watchtower',desc:'Reach the Old Watchtower.',type:'visit',target:'tower',n:1,reward:{coins:25,items:{tonic:2}}},
-  {id:'h6',v:'hearth',title:'Night Watch',desc:'Defeat 5 Bone Archers. They only walk at night.',type:'kill',target:'skeleton',n:5,reward:{coins:50,hearts:1}},
-  {id:'h7',v:'hearth',title:'Lanternfall',desc:'Light all eight lanterns of the isle.',type:'lanterns',n:8,reward:{coins:250,items:{goldapple:3}}},
-  {id:'f1',v:'forest',title:'Webbed Woods',desc:'Defeat 5 Gloom Spiders in the Gloomwood.',type:'kill',target:'spider',n:5,reward:{coins:20,weapon:'axe'}},
+  {id:'h1',v:'hearth',title:'Kindling',desc:'Light 2 campfires out in the wilds — just as your parents taught you.',type:'fires',n:2,reward:{coins:20,items:{potion:2}}},
+  {id:'h2',v:'hearth',title:'Thorns in the Meadow',desc:'Defeat 6 Thornlings creeping toward Hearthmoor.',type:'kill',target:'thornling',n:6,reward:{coins:15,weapon:{mage:'emberwand',ranger:'axe'}}},
+  {id:'h3',v:'hearth',title:'Boar Hunt',desc:'Bring Maren 4 🍖 meat. Ash’s bow and Wren’s bolts make quick work of boars.',type:'gather',target:'meat',n:4,reward:{coins:20,weapon:{mage:'frostwand',ranger:'spear'}}},
+  {id:'h4',v:'hearth',title:'First Light',desc:'Stand on both plates of the Glade Lantern together, brother and sister.',type:'lantern',target:'Glade Lantern',n:1,reward:{coins:30,items:{honey:2}}},
+  {id:'h5',v:'hearth',title:'The Old Watchtower',desc:'Reach the Old Watchtower where your parents kept watch.',type:'visit',target:'tower',n:1,reward:{coins:25,items:{tonic:2}}},
+  {id:'h6',v:'hearth',title:'Night Watch',desc:'Defeat 5 Bone Archers. They only walk after dusk.',type:'kill',target:'skeleton',n:5,reward:{coins:50,hearts:1}},
+  {id:'h7',v:'hearth',title:'Lanternfall',desc:'Relight all eight lanterns of the isle and fulfill your parents’ vow.',type:'lanterns',n:8,reward:{coins:250,items:{goldapple:3}}},
+  {id:'f1',v:'forest',title:'Webbed Woods',desc:'Defeat 5 Gloom Spiders in the Gloomwood.',type:'kill',target:'spider',n:5,reward:{coins:20,weapon:{mage:'thornstaff',ranger:'longbow'}}},
   {id:'f2',v:'forest',title:'Berry Basket',desc:'Bring Odo 8 🫐 berries.',type:'gather',target:'berry',n:8,reward:{coins:15,items:{honey:3}}},
-  {id:'f3',v:'forest',title:'The Hollow Oak',desc:'Find the Hollow Oak, oldest tree in the Gloomwood.',type:'visit',target:'hollowoak',n:1,reward:{coins:30,weapon:'spear'}},
+  {id:'f3',v:'forest',title:'The Hollow Oak',desc:'Find the Hollow Oak, oldest tree in the Gloomwood.',type:'visit',target:'hollowoak',n:1,reward:{coins:30,weapon:{mage:'frostwand',ranger:'daggers'}}},
   {id:'f4',v:'forest',title:'King of Brambles',desc:'Defeat the Bramble King in his thorny lair.',type:'boss',target:'brambleking',n:1,reward:{coins:60,hearts:1}},
   {id:'d1',v:'desert',title:'Scuttle Season',desc:'Defeat 6 Sand Scuttlers.',type:'kill',target:'scuttler',n:6,reward:{coins:30,items:{tonic:2}}},
-  {id:'d2',v:'desert',title:'The Caravan Idol',desc:'Recover the golden idol lost at the Oasis Ruins.',type:'fetch',target:'oasis',n:1,reward:{coins:30,weapon:'daggers'}},
+  {id:'d2',v:'desert',title:'The Caravan Idol',desc:'Recover the golden idol lost at the Oasis Ruins.',type:'fetch',target:'oasis',n:1,reward:{coins:30,weapon:{mage:'sunorb',ranger:'cutlass'}}},
   {id:'d3',v:'desert',title:'Water of Life',desc:'Bring Sefa 5 🌵 cactus fruit.',type:'gather',target:'cactus',n:5,reward:{coins:25,items:{potion:2}}},
-  {id:'d4',v:'desert',title:'The Walking Mountain',desc:'Topple the Dune Colossus.',type:'boss',target:'colossus',n:1,reward:{coins:80,weapon:'stormbow'}},
+  {id:'d4',v:'desert',title:'The Walking Mountain',desc:'Topple the Dune Colossus together.',type:'boss',target:'colossus',n:1,reward:{coins:80,weapon:{mage:'solarstaff',ranger:'stormbow'}}},
   {id:'m1',v:'marsh',title:'Root Remedy',desc:'Bring Ysolde 6 🌿 bogroot.',type:'gather',target:'herb',n:6,reward:{coins:10,items:{potion:3}}},
   {id:'m2',v:'marsh',title:'Toad Trouble',desc:'Defeat 5 Mire Toads.',type:'kill',target:'toad',n:5,reward:{coins:35}},
-  {id:'m3',v:'marsh',title:'The Sunken Bell',desc:'Fetch the bell-clapper from the Drowned Chapel.',type:'fetch',target:'chapel',n:1,reward:{coins:30,weapon:'maul'}},
-  {id:'m4',v:'marsh',title:'Mother of the Mire',desc:'Defeat the Bog Mother.',type:'boss',target:'bogmother',n:1,reward:{coins:80,weapon:'starstaff'}},
+  {id:'m3',v:'marsh',title:'The Sunken Bell',desc:'Fetch the bell-clapper from the Drowned Chapel.',type:'fetch',target:'chapel',n:1,reward:{coins:30,weapon:{mage:'thornstaff',ranger:'cutlass'}}},
+  {id:'m4',v:'marsh',title:'Mother of the Mire',desc:'Defeat the Bog Mother.',type:'boss',target:'bogmother',n:1,reward:{coins:80,weapon:{mage:'starstaff',ranger:'mirefangs'}}},
   {id:'r1',v:'frost',title:'Wolves at the Gate',desc:'Defeat 6 Frost Wolves.',type:'kill',target:'wolf',n:6,reward:{coins:30,items:{potion:2}}},
-  {id:'r2',v:'frost',title:'Crystal Song',desc:'Bring Hilde 4 💎 frost crystals.',type:'gather',target:'crystal',n:4,reward:{coins:20,weapon:'frostbrand'}},
+  {id:'r2',v:'frost',title:'Crystal Song',desc:'Bring Hilde 4 💎 frost crystals.',type:'gather',target:'crystal',n:4,reward:{coins:20,weapon:{mage:'glacierstaff',ranger:'crystalfangs'}}},
   {id:'r3',v:'frost',title:'The Frozen Spire',desc:'Reach the Frozen Spire.',type:'visit',target:'spire',n:1,reward:{coins:40,items:{tonic:2}}},
   {id:'r4',v:'frost',title:'Howl of the Alpha',desc:'Defeat the Frost Alpha.',type:'boss',target:'alpha',n:1,reward:{coins:80,hearts:1}},
   {id:'e1',v:'ember',title:'Imps!',desc:'Defeat 6 Ember Imps.',type:'kill',target:'imp',n:6,reward:{coins:40}},
-  {id:'e2',v:'ember',title:'Heart of the Mountain',desc:'Bring Brannoc 4 🔶 emberstone.',type:'gather',target:'ember',n:4,reward:{coins:20,weapon:'emberblade'}},
+  {id:'e2',v:'ember',title:'Heart of the Mountain',desc:'Bring Brannoc 4 🔶 emberstone.',type:'gather',target:'ember',n:4,reward:{coins:20,weapon:{mage:'cinderstaff',ranger:'emberbow'}}},
   {id:'e3',v:'ember',title:'The Obsidian Gate',desc:'Reach the Obsidian Gate.',type:'visit',target:'gate',n:1,reward:{coins:50,items:{goldapple:1}}},
   {id:'e4',v:'ember',title:"Titan's Fall",desc:'Defeat the Magma Titan.',type:'boss',target:'titan',n:1,reward:{coins:120,hearts:1}},
 ];
 for(const q of QUESTS){q.state='locked';q.prog=0;}
 for(const v of villageDefs){const f=QUESTS.find(q=>q.v===v.id);if(f)f.state='avail';}
 const SHOPS={
-  hearth:[{item:'potion',price:12},{item:'tonic',price:10},{item:'wood',n:3,price:4},{item:'flint',n:2,price:4},{weapon:'iron',price:25},{weapon:'bow',price:35},{upgrade:true},{brew:true}],
-  forest:[{item:'potion',price:12},{item:'honey',price:8},{weapon:'axe',price:30},{weapon:'spear',price:30},{upgrade:true}],
-  desert:[{item:'tonic',price:10},{item:'cactus',n:2,price:6},{weapon:'daggers',price:30},{weapon:'cutlass',price:70},{upgrade:true}],
-  marsh:[{item:'potion',price:10},{brew:true},{item:'herb',n:2,price:6},{weapon:'maul',price:60},{upgrade:true}],
-  frost:[{item:'potion',price:14},{item:'crystal',price:12},{weapon:'crystalfangs',price:90},{weapon:'frostbrand',price:120},{upgrade:true}],
-  ember:[{item:'potion',price:14},{item:'ember',price:14},{weapon:'maul',price:60},{weapon:'emberblade',price:120},{upgrade:true}],
+  hearth:[{item:'potion',price:12},{item:'tonic',price:10},{item:'wood',n:3,price:4},{item:'flint',n:2,price:4},{weapon:{mage:'emberwand',ranger:'axe'},price:25},{weapon:{mage:'frostwand',ranger:'spear'},price:35},{upgrade:true},{brew:true}],
+  forest:[{item:'potion',price:12},{item:'honey',price:8},{weapon:{mage:'thornstaff',ranger:'longbow'},price:45},{weapon:{mage:'frostwand',ranger:'daggers'},price:30},{upgrade:true}],
+  desert:[{item:'tonic',price:10},{item:'cactus',n:2,price:6},{weapon:{mage:'sunorb',ranger:'cutlass'},price:65},{weapon:{mage:'emberwand',ranger:'daggers'},price:30},{upgrade:true}],
+  marsh:[{item:'potion',price:10},{brew:true},{item:'herb',n:2,price:6},{weapon:{mage:'thornstaff',ranger:'spear'},price:50},{upgrade:true}],
+  frost:[{item:'potion',price:14},{item:'crystal',price:12},{weapon:{mage:'glacierstaff',ranger:'crystalfangs'},price:95},{weapon:{mage:'frostwand',ranger:'longbow'},price:70},{upgrade:true}],
+  ember:[{item:'potion',price:14},{item:'ember',price:14},{weapon:{mage:'cinderstaff',ranger:'emberbow'},price:110},{weapon:{mage:'sunorb',ranger:'cutlass'},price:75},{upgrade:true}],
 };
 const npcs=[];
 const NPC_STYLES={
@@ -185,7 +205,7 @@ function acceptQuest(q){
   if(q.type==='fetch'){const l=LM(q.target),a=rand()*TAU;q.relic=addPickup('relic',l.x+Math.cos(a)*3,l.z+Math.sin(a)*3,false,{quest:q.id});}
   toastAll(`📜 New quest: <b>${q.title}</b><br><span style="font-size:15px">${q.desc}</span>`,4.5);
 }
-function rewardText(r){const a=[];if(r.coins)a.push(`${r.coins} 🪙`);if(r.items)for(const [k,n] of Object.entries(r.items))a.push(`${n} ${ITEM[k].icon}`);if(r.weapon)a.push(wName(r.weapon));if(r.hearts)a.push(`+${r.hearts} ♥ max`);return a.join(' · ');}
+function rewardText(r){const a=[];if(r.coins)a.push(`${r.coins} 🪙`);if(r.items)for(const [k,n] of Object.entries(r.items))a.push(`${n} ${ITEM[k].icon}`);if(r.weapon){if(typeof r.weapon==='string')a.push(wName(r.weapon));else a.push(`Wren: ${wName(r.weapon.mage)} · Ash: ${wName(r.weapon.ranger)}`);}if(r.hearts)a.push(`+${r.hearts} ♥ max`);return a.join(' · ');}
 function completeQuest(q){
   q.state='done';const r=q.reward;
   if(q.type==='gather'){let need=q.n;for(const p of players){const t=Math.min(need,p.inv[q.target]||0);p.inv[q.target]-=t;need-=t;}}
@@ -193,7 +213,7 @@ function completeQuest(q){
   for(const p of players){p.coins+=r.coins||0;if(r.items)for(const [k,n] of Object.entries(r.items))p.inv[k]=(p.inv[k]||0)+n;
     if(r.weapon)giveWeapon(p,r.weapon,true);if(r.hearts){p.maxHp=Math.min(MAX_HP,p.maxHp+2*r.hearts);p.hp=p.maxHp;}}
   stats.quests++;
-  toastAll(`✔ Quest complete: <b>${q.title}</b><br><span style="font-size:15px">Each of you got ${rewardText(r)}</span>`,4.5);
+  toastAll(`✔ Quest complete: <b>${q.title}</b><br><span style="font-size:15px">${rewardText(r)}</span>`,4.8);
   const list=questsOf(q.v),i=list.indexOf(q);if(list[i+1]&&list[i+1].state==='locked')list[i+1].state='avail';
 }
 function updateQuests(){
@@ -217,14 +237,14 @@ function npcPrompt(p,n,inp){
     if(ready){if(inp.interactPressed)completeQuest(ready);return `<b>${key}</b> Hand in “${ready.title}” to ${n.name}`;}
     if(av){if(inp.interactPressed)acceptQuest(av);return `<b>${key}</b> Talk to ${n.name} · new quest`;}
     if(act){if(inp.interactPressed)toast(p,`${n.name}: “${act.desc}” (${questProgress(act)}/${act.n})`,3.5);return `${n.name} · “${act.title}” ${questProgress(act)}/${act.n}`;}
-    if(inp.interactPressed)toast(p,`${n.name}: “Thank you, friends. The isle owes you.”`);return `${n.name} · nothing more to ask`;
+    if(inp.interactPressed)toast(p,`${n.name}: “Your parents would be so proud of you two. Keep watching out for each other.”`,3.5);return `${n.name} · nothing more to ask`;
   }
   const offers=SHOPS[n.v.id],o=players[1-p.idx];let idx=n.shopIdx[p.idx]%offers.length;
   if(inp.swapPressed){idx=(idx+1)%offers.length;n.shopIdx[p.idx]=idx;p.swapUsed=true;}
   const of=offers[idx],shared=Math.hypot(o.pos.x-p.pos.x,o.pos.z-p.pos.z)<8&&!o.downed;
   let label,can=false,act=null;
   if(of.item){const nn=of.n||1;label=`Buy ${nn} ${ITEM[of.item].icon} ${ITEM[of.item].label} · ${of.price} 🪙`;can=p.coins>=of.price;act=()=>{p.coins-=of.price;p.inv[of.item]=(p.inv[of.item]||0)+nn;toast(p,`Bought ${nn} ${ITEM[of.item].icon} ${ITEM[of.item].label}`,1.6);};}
-  else if(of.weapon){const has=p.weapons.some(w=>w.id===of.weapon);label=`${has?'(owned) ':''}Buy ${wName(of.weapon)} · ${of.price} 🪙`;can=!has&&p.coins>=of.price;act=()=>{p.coins-=of.price;giveWeapon(p,of.weapon);};}
+  else if(of.weapon){const wid=resolveWeapon(of.weapon,p.role);const has=p.weapons.some(w=>w.id===wid);label=`${has?'(owned) ':''}Buy ${wName(wid)} · ${of.price} 🪙`;can=!has&&p.coins>=of.price;act=()=>{p.coins-=of.price;giveWeapon(p,wid);};}
   else if(of.brew){label=`Brew 🧪 Health potion · 3 🌿`;const have=(p.inv.herb||0)+(shared?(o.inv.herb||0):0);can=have>=3;act=()=>{takeItems('herb',3,p,shared?o:null);p.inv.potion=(p.inv.potion||0)+1;toast(p,'Brewed a 🧪 health potion',1.6);};}
   else if(of.upgrade){const w=p.weapons[p.wi];
     if(w.lvl>=3){label=`${wName(w.id,w.lvl)} is fully upgraded`;}

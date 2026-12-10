@@ -42,7 +42,7 @@ function startGame(){
     document.getElementById('startBtn').textContent='Resume';document.getElementById('startHint').textContent='or press Esc';
     document.getElementById('mapwrap').style.display='flex';
     players.forEach((p,i)=>updateCam(p,cams[i],0,true));
-    toastAll(`Welcome to Hearthmoor! Talk to <b style="color:#ffd166">Elder Maren</b> (!) for your first quest.<br><span style="font-size:15px">Eight lanterns wait across the isle. Each needs <b>both</b> of you. Press Esc for the world map.</span>`,7);
+    toastAll(`Children of the last Lanternkeepers… talk to <b style="color:#ffd166">Elder Maren</b> (!) in Hearthmoor.<br><span style="font-size:14.5px"><b>Wren (Mage):</b> V Arcane Nova · <b>Ash (Ranger):</b> N Mending Breeze · Stay close for 💛 Kindred Bond!</span>`,8);
   } else if(paused)togglePause();
 }
 function togglePause(){paused=!paused;titleEl.classList.toggle('hidden',!paused);if(paused)drawWorldMap();}
@@ -72,10 +72,12 @@ function update(dt,t){
   {const a=players[0].pos,b=players[1].pos,dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz);if(d<0.9&&d>1e-3&&Math.abs(a.y-b.y)<1.5){const s=(0.9-d)/2/d;a.x+=dx*s;a.z+=dz*s;b.x-=dx*s;b.z-=dz*s;}}
   for(const e of enemies)updateEnemy(e,dt,t);
   updateProjs(dt);
+  updateWisps(dt);
   updateQuests();
   updateNPCs(dt,t);
   updateWildlife(dt,t);
-  biomeT-=dt;if(biomeT<=0){biomeT=1;for(const p of players){const b=WATER-heightAt(p.pos.x,p.pos.z)>3?p.biome:biomeAt(p.pos.x,p.pos.z);if(b!==p.biome){p.biome=b;banner(p,BIOME_NAME[b]);}}
+  biomeT-=dt;if(biomeT<=0){biomeT=1;for(const p of players){const b=WATER-heightAt(p.pos.x,p.pos.z)>3?p.biome:biomeAt(p.pos.x,p.pos.z);if(b!==p.biome){p.biome=b;banner(p,BIOME_NAME[b]);
+      if(!seenBiomes.has(b)&&BIOME_BANTER[b]){seenBiomes.add(b);toastAll(`<span style="font-size:15px;color:#ffe9b8">${BIOME_BANTER[b]}</span>`,6);}}}
     tintBiome=biomeAt((players[0].pos.x+players[1].pos.x)/2,(players[0].pos.z+players[1].pos.z)/2);}
   for(const L of lanterns){
     L.crystal.rotation.y+=dt*(L.lit?2:0.8);L.crystal.position.y=5.4+Math.sin(t*2+L.x)*0.25;

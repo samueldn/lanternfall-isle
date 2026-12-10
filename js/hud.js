@@ -1,13 +1,13 @@
 // ============================================================ HUD, minimap, world map
 const huds=[0,1].map(i=>{
-  const el=document.getElementById('hud'+i);
+  const el=document.getElementById('hud'+i),pl=players[i];
   el.innerHTML=`<div class="vign"></div><div class="downed"></div>
-    <div class="stats"><div class="hearts"></div><div class="stam"><div class="fill"></div></div><div class="inv"></div><div class="quests"></div></div>
+    <div class="stats"><div class="hearts"></div><div class="stam"><div class="fill"></div></div><div class="abil ${pl.role}"><div class="afill"></div><span></span></div><div class="bond">💛 Kindred Bond</div><div class="inv"></div><div class="quests"></div></div>
     <div class="compass"><span class="arrow">▲</span><span class="ctext"></span></div><div class="bossbar"><div class="bname"></div><div class="bbar"><i></i></div></div>
     <canvas class="mini" width="124" height="124"></canvas><div class="lit"></div><div class="clock"></div>
-    <div class="banner"></div><div class="prompt"></div><div class="toast"></div><div class="name">${players[i].name}</div><div class="keys"></div>`;
+    <div class="banner"></div><div class="prompt"></div><div class="toast"></div><div class="name">${pl.name} · ${pl.role==='mage'?'Mage':'Ranger'}</div><div class="keys"></div>`;
   const q=s=>el.querySelector(s);
-  return {el,hearts:q('.hearts'),stam:q('.stam'),fill:q('.fill'),inv:q('.inv'),quests:q('.quests'),arrow:q('.arrow'),ctext:q('.ctext'),mini:q('.mini').getContext('2d'),
+  return {el,hearts:q('.hearts'),stam:q('.stam'),fill:q('.fill'),abil:q('.abil'),afill:q('.afill'),atxt:q('.abil span'),bond:q('.bond'),inv:q('.inv'),quests:q('.quests'),arrow:q('.arrow'),ctext:q('.ctext'),mini:q('.mini').getContext('2d'),
     lit:q('.lit'),clock:q('.clock'),prompt:q('.prompt'),toast:q('.toast'),vign:q('.vign'),downed:q('.downed'),keys:q('.keys'),banner:q('.banner'),
     boss:q('.bossbar'),bname:q('.bname'),bbar:q('.bbar i'),cache:{},bannerT:0};
 });
@@ -59,13 +59,19 @@ function drawWorldMap(){
   const P=(x,z)=>[(x+HALF)/S*W,(z+HALF)/S*W];mapMarkers(ctx,P,W/S,true);
   const ql=document.getElementById('questlog');
   const act=QUESTS.filter(q=>q.state==='active'),av=villageDefs.filter(v=>QUESTS.some(q=>q.v===v.id&&q.state==='avail'));
+  const memHTML=unlockedMemories.length
+    ? unlockedMemories.map(m=>`<div class="ql"><b>✦ ${m.name}</b><br><small>${m.text}</small></div>`).join('')
+    : `<div class="ql"><small>${STORY_BACKSTORY}</small></div>`;
   ql.innerHTML=`<h3>📜 Quests · ${stats.quests}/${QUESTS.length} done</h3>`+(act.length?act.map(q=>`<div class="ql"><b>${q.title}</b> <span>${questProgress(q)}/${q.n}</span><br><small>${q.desc} · from ${GIVERS[q.v]}</small></div>`).join(''):'<div class="ql"><small>No active quests. Talk to people marked <b style="color:#ffd166">!</b> in villages.</small></div>')
     +(av.length?`<div class="ql"><small>New quests waiting in: ${av.map(v=>v.name).join(', ')}</small></div>`:'')
-    +`<h3>⚔ Weapons</h3>`+players.map(p=>`<div class="ql"><b style="color:${p.css}">${p.name}</b> · ${p.coins} 🪙<br><small>${p.weapons.map((w,i)=>(i===p.wi?'▶ ':'')+wName(w.id,w.lvl)).join(' · ')}</small></div>`).join('');
+    +`<h3>💛 Sibling Memories (${unlockedMemories.length}/${lanterns.length})</h3>`+memHTML
+    +`<h3>⚔ Gear</h3>`+players.map(p=>`<div class="ql"><b style="color:${p.css}">${p.name} (${p.title})</b> · ${p.coins} 🪙<br><small>${p.weapons.map((w,i)=>(i===p.wi?'▶ ':'')+wName(w.id,w.lvl)).join(' · ')}</small></div>`).join('');
 }
 function heartsHTML(hp,max){let s='';for(let i=0;i<max/2;i++){const v=hp-i*2;s+=`<span class="heart ${v>=2?'full':v===1?'half':'empty'}">♥</span>`;}return s;}
 function invHTML(p){
-  const iv=p.inv,w=p.weapons[p.wi];let s=`<div>⚔ ${wName(w.id,w.lvl)} <span style="color:#b9b4a6;font-size:12px">${p.weapons.length>1?`(${p.wi+1}/${p.weapons.length})`:''}</span> · <b>🪙 ${p.coins}</b></div><div>`;
+  const iv=p.inv,w=p.weapons[p.wi],W=WEAPONS[w.id];
+  const ic=p.role==='mage'?'🪄':W.kind==='bow'?'🏹':'⚔';
+  let s=`<div>${ic} ${wName(w.id,w.lvl)} <span style="color:#b9b4a6;font-size:12px">${p.weapons.length>1?`(${p.wi+1}/${p.weapons.length})`:''}</span> · <b>🪙 ${p.coins}</b></div><div>`;
   const food=FOODS.filter(t=>iv[t]>0).map(t=>`${ITEM[t].icon}${iv[t]}`);if(iv.meals.length)food.push(`🍲${iv.meals.length}`);
   for(const t of ['potion','tonic'])if(iv[t]>0)food.push(`${ITEM[t].icon}${iv[t]}`);
   s+=(food.join(' ')||'<span style="color:#b9b4a6">no food</span>')+'</div><div>';
@@ -81,6 +87,15 @@ function updateHUD(p,dt=0.016){
   const h=huds[p.idx];
   setText(h,'hearts',h.hearts,heartsHTML(p.hp,p.maxHp),true);
   h.stam.style.width=(p.maxStamina*1.2)+'px';h.fill.style.width=(p.stamina/p.maxStamina*100)+'%';h.stam.classList.toggle('ex',p.exhausted);h.stam.classList.toggle('tonic',p.tonicT>0);
+  // signature ability bar & Kindred Bond badge
+  const pct=clamp((1-p.abilityCd/p.abilityMaxCd)*100,0,100);
+  h.afill.style.width=pct+'%';
+  h.abil.classList.toggle('ready',p.abilityCd<=0);
+  const abIcon=p.role==='mage'?'✦':'🌿';
+  const abLbl=p.abilityCd<=0?`${abIcon} ${p.abilityName} [${keyLabel(p,'ability')}]`:`${abIcon} ${p.abilityName} · ${p.abilityCd.toFixed(1)}s`;
+  setText(h,'ab',h.atxt,abLbl,false);
+  h.bond.style.display=p.bonded?'inline-block':'none';
+
   setText(h,'inv',h.inv,invHTML(p),true);
   const qh=questHTML();setText(h,'q',h.quests,qh,true);h.quests.style.display=qh?'block':'none';
   let best=null,bd=1e9;for(const l of lanterns){if(l.lit)continue;const d=Math.hypot(l.x-p.pos.x,l.z-p.pos.z);if(d<bd){bd=d;best=l;}}
@@ -100,6 +115,6 @@ function updateHUD(p,dt=0.016){
   const o=players[1-p.idx];
   h.downed.style.display=p.downed?'flex':'none';
   if(p.downed)setText(h,'dn',h.downed,o.downed?'You both fell…':`You're down!<br>${o.name} can revive you by standing close and holding interact.`,true);
-  const L=KB[p.idx].L;
-  setText(h,'keys',h.keys,p.usingPad?'A jump · X attack · B interact · Y eat · RB swap weapon':`${L.jump} jump · ${L.attack} attack · ${L.interact} interact · ${L.eat} eat · ${L.swap} swap weapon · Esc map`);
+  const L=KB[p.idx].L,abShort=p.role==='mage'?'Nova':'Heal';
+  setText(h,'keys',h.keys,p.usingPad?`A jump · X ${p.role==='mage'?'cast':'attack'} · RT ${abShort} · B use · Y eat · RB swap`:`${L.jump} jump · ${L.attack} ${p.role==='mage'?'cast':'attack'} · ${L.ability} ${abShort} · ${L.interact} use · ${L.eat} eat · ${L.swap} swap · Esc map`);
 }

@@ -19,33 +19,46 @@ const MATS=['wood','flint','ore','crystal','ember','herb'];
 const FIRE_WOOD=3,FIRE_FLINT=1;
 
 const WEAPONS={
-  traveler:{name:"Traveler's Sword",kind:'sword',dmg:1,cd:0.42,reach:2.4,arc:1.4,tier:0,col:0xe2e8ef},
-  iron:{name:'Iron Sword',kind:'sword',dmg:2,cd:0.42,reach:2.5,arc:1.4,tier:1,col:0xc9d1da},
-  axe:{name:'Woodsman Axe',kind:'axe',dmg:2,cd:0.5,reach:2.3,arc:1.3,chop:2,tier:1,col:0xaab3bd},
-  spear:{name:"Hunter's Spear",kind:'spear',dmg:2,cd:0.5,reach:3.7,arc:0.75,tier:1,col:0xc9d1da},
-  daggers:{name:'Twin Daggers',kind:'dagger',dmg:1,cd:0.2,reach:2.0,arc:1.3,tier:1,col:0xe2e8ef},
-  bow:{name:'Hunting Bow',kind:'bow',dmg:2,cd:0.55,ranged:'arrow',spd:36,tier:1,col:0x8a5a33},
-  maul:{name:'Stone Maul',kind:'hammer',dmg:4,cd:0.85,reach:2.7,arc:1.9,kb:18,tier:2,col:0x8a857c},
-  cutlass:{name:'Sunreach Scimitar',kind:'sword',dmg:3,cd:0.36,reach:2.6,arc:1.6,tier:2,col:0xf2d27a},
-  crystalfangs:{name:'Crystal Fangs',kind:'dagger',dmg:2,cd:0.2,reach:2.1,arc:1.3,elem:'frost',tier:3,col:0xbff2ff},
-  frostbrand:{name:'Frostbrand',kind:'sword',dmg:3,cd:0.42,reach:2.6,arc:1.5,elem:'frost',tier:3,col:0x9fe6ff},
-  emberblade:{name:'Ember Blade',kind:'sword',dmg:3,cd:0.42,reach:2.6,arc:1.5,elem:'fire',tier:3,col:0xff7a2a},
-  thornreaver:{name:'Thornreaver',kind:'axe',dmg:5,cd:0.5,reach:2.6,arc:1.5,chop:3,tier:4,col:0x6fbf4a},
-  sunsplitter:{name:'Sunsplitter',kind:'hammer',dmg:7,cd:0.8,reach:3.0,arc:2.0,kb:24,tier:4,col:0xffd166},
-  frostfang:{name:'Frostfang',kind:'spear',dmg:5,cd:0.48,reach:4.1,arc:0.85,elem:'frost',tier:4,col:0xbff2ff},
-  mirestaff:{name:'Mire Staff',kind:'staff',dmg:3,cd:0.6,ranged:'poison',spd:24,splash:3,tier:4,col:0x8fd14f},
-  starstaff:{name:'Starfall Staff',kind:'staff',dmg:4,cd:0.62,ranged:'star',spd:30,splash:3.5,tier:4,col:0xc9b8ff},
-  stormbow:{name:'Stormcaller Bow',kind:'bow',dmg:3,cd:0.6,ranged:'arrow',spd:44,multi:3,tier:4,col:0x9ff6ff},
-  moonblade:{name:'Moonlit Greatsword',kind:'great',dmg:6,cd:0.7,reach:3.2,arc:1.8,kb:14,tier:4,col:0xdfe8ff},
+  // --- Wren (Sister · Mage): wands, orbs, scepters & staves
+  wand:{name:'Starlight Wand',role:'mage',kind:'wand',dmg:1,cd:0.36,ranged:'arcane',spd:34,tier:0,col:0x7ff6ff},
+  emberwand:{name:'Kindling Rod',role:'mage',kind:'wand',dmg:2,cd:0.42,ranged:'fire',spd:30,elem:'fire',tier:1,col:0xff8b3d},
+  frostwand:{name:'Rime Scepter',role:'mage',kind:'wand',dmg:2,cd:0.44,ranged:'frost',spd:30,elem:'frost',tier:1,col:0x9fe6ff},
+  thornstaff:{name:'Briarwood Staff',role:'mage',kind:'staff',dmg:3,cd:0.54,ranged:'nature',spd:28,splash:2.4,tier:2,col:0x7ee068},
+  sunorb:{name:'Sunscar Focus',role:'mage',kind:'orb',dmg:2,cd:0.48,ranged:'solar',spd:34,multi:2,elem:'fire',tier:2,col:0xffd564},
+  glacierstaff:{name:'Glacier Spire',role:'mage',kind:'staff',dmg:4,cd:0.58,ranged:'frost',spd:30,splash:3.0,elem:'frost',tier:3,col:0x9eeeff},
+  cinderstaff:{name:'Cinderheart Staff',role:'mage',kind:'staff',dmg:4,cd:0.58,ranged:'fire',spd:28,splash:3.2,elem:'fire',tier:3,col:0xff6a2a},
+  elderstaff:{name:'Elderwood Staff',role:'mage',kind:'staff',dmg:5,cd:0.52,ranged:'nature',spd:32,multi:2,splash:2.8,tier:4,col:0x66e676},
+  solarstaff:{name:'Sunflare Scepter',role:'mage',kind:'orb',dmg:5,cd:0.54,ranged:'solar',spd:36,multi:3,elem:'fire',tier:4,col:0xffd859},
+  mirestaff:{name:'Mire Staff',role:'mage',kind:'staff',dmg:5,cd:0.56,ranged:'poison',spd:27,splash:3.6,tier:4,col:0x8fd14f},
+  aurorastaff:{name:'Aurora Conduit',role:'mage',kind:'staff',dmg:5,cd:0.54,ranged:'frost',spd:34,multi:2,splash:2.8,elem:'frost',tier:4,col:0x9ff6ff},
+  starstaff:{name:'Starfall Staff',role:'mage',kind:'staff',dmg:5,cd:0.58,ranged:'star',spd:33,multi:3,splash:3.4,tier:4,col:0xc9b8ff},
+  // --- Ash (Brother · Ranger): bows, hunting knives, twin blades, axes & spears
+  bow:{name:'Woodland Bow',role:'ranger',kind:'bow',dmg:2,cd:0.5,ranged:'arrow',spd:38,tier:0,col:0x8a5a33},
+  dirk:{name:"Ranger's Knife",role:'ranger',kind:'dagger',dmg:1,cd:0.24,reach:2.2,arc:1.35,chop:2,tier:0,col:0xd6dee6},
+  axe:{name:'Woodsman Axe',role:'ranger',kind:'axe',dmg:3,cd:0.48,reach:2.4,arc:1.35,chop:3,tier:1,col:0xaab3bd},
+  spear:{name:"Hunter's Spear",role:'ranger',kind:'spear',dmg:3,cd:0.48,reach:3.8,arc:0.8,tier:1,col:0xc9d1da},
+  daggers:{name:'Twin Daggers',role:'ranger',kind:'dagger',dmg:2,cd:0.2,reach:2.1,arc:1.35,chop:2,tier:1,col:0xe2e8ef},
+  longbow:{name:'Pinewatch Longbow',role:'ranger',kind:'bow',dmg:4,cd:0.54,ranged:'arrow',spd:46,tier:2,col:0x734b29},
+  cutlass:{name:'Sunreach Scimitar',role:'ranger',kind:'sword',dmg:4,cd:0.35,reach:2.6,arc:1.6,chop:2,tier:2,col:0xf2d27a},
+  crystalfangs:{name:'Crystal Fangs',role:'ranger',kind:'dagger',dmg:3,cd:0.2,reach:2.2,arc:1.35,elem:'frost',tier:3,col:0xbff2ff},
+  emberbow:{name:'Cinder Recurve',role:'ranger',kind:'bow',dmg:4,cd:0.52,ranged:'firearrow',spd:44,elem:'fire',tier:3,col:0xff7a2a},
+  thornreaver:{name:'Thornreaver',role:'ranger',kind:'axe',dmg:6,cd:0.48,reach:2.7,arc:1.5,chop:4,tier:4,col:0x6fbf4a},
+  mirefangs:{name:'Viper Twinblades',role:'ranger',kind:'dagger',dmg:4,cd:0.19,reach:2.4,arc:1.5,tier:4,col:0x8fd14f},
+  frostfang:{name:'Frostfang',role:'ranger',kind:'spear',dmg:6,cd:0.46,reach:4.1,arc:0.85,elem:'frost',tier:4,col:0xbff2ff},
+  stormbow:{name:'Stormcaller Bow',role:'ranger',kind:'bow',dmg:4,cd:0.56,ranged:'arrow',spd:48,multi:3,tier:4,col:0x9ff6ff},
+  moonblade:{name:'Moonlit Greatsword',role:'ranger',kind:'great',dmg:7,cd:0.66,reach:3.2,arc:1.8,kb:15,chop:3,tier:4,col:0xdfe8ff},
+  // NPC prop
+  maul:{name:'Stone Maul',role:'ranger',kind:'hammer',dmg:4,cd:0.85,reach:2.7,arc:1.9,kb:18,tier:2,col:0x8a857c},
 };
 const TIER_COL=['#e6e6e6','#7ee07e','#6fb6ff','#c48cff','#ffc94a'];
 const TIER_NAME=['Common','Uncommon','Rare','Epic','Legendary'];
+const resolveWeapon=(spec,role)=>typeof spec==='string'?spec:(spec[role]||spec.ranger||spec.mage);
 const wName=(id,lvl=0)=>`<span style="color:${TIER_COL[WEAPONS[id].tier]}">${WEAPONS[id].name}${lvl?' +'+lvl:''}</span>`;
 const UPGRADE_COST=[{mat:'ore',n:3,coins:15},{mat:'crystal',n:3,coins:35},{mat:'ember',n:3,coins:60}];
 
 function makeWeaponMesh(id){
   const W=WEAPONS[id],g=new THREE.Group();
-  const isMetal=W.kind!=='bow'&&W.kind!=='staff';
+  const isMetal=W.kind!=='bow'&&W.kind!=='staff'&&W.kind!=='wand'&&W.kind!=='orb';
   const blade=W.elem?MSU(W.col,0.24,0.68,W.elem==='fire'?0xff4a00:0x4ac8ff,0.42):MS(W.col,isMetal?0.26:0.65,isMetal?0.78:0.1);
   const dark=MS(0x2f2520,0.82,0.12),leather=MS(0x523421,0.88,0.05),gold=MS(0xd8ae3a,0.28,0.82),wood=MS(0x7a5236,0.84,0.04);
   const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);g.add(m);return m;};
@@ -98,27 +111,42 @@ function makeWeaponMesh(id){
       add(new THREE.CylinderGeometry(0.05,0.05,0.24,6),leather,0,0.0,0);
       add(new THREE.BoxGeometry(0.32,0.34,0.58),blade,0,-0.98,0);
       add(new THREE.BoxGeometry(0.35,0.1,0.4),gold,0,-0.98,0);
-      if(id==='sunsplitter'){add(new THREE.OctahedronGeometry(0.14,0),MSU(0xffe066,0.2,0.5,0xffaa22,0.7),0,-0.98,0.31);add(new THREE.OctahedronGeometry(0.14,0),MSU(0xffe066,0.2,0.5,0xffaa22,0.7),0,-0.98,-0.31);}
       break;}
     case 'bow':{
-      const b=add(new THREE.TorusGeometry(0.64,0.036,6,18,Math.PI),blade,0,-0.12,0,0,Math.PI/2,Math.PI/2);
+      add(new THREE.TorusGeometry(0.64,0.036,6,18,Math.PI),blade,0,-0.12,0,0,Math.PI/2,Math.PI/2);
       add(new THREE.CylinderGeometry(0.042,0.042,0.18,6),leather,0,-0.12,-0.62);
       add(new THREE.BoxGeometry(0.012,1.26,0.012),MG(0xf2efe8),0,-0.12,0.0);
-      if(id==='stormbow'){
-        const glow=MSU(0x9ff6ff,0.2,0.4,0x55d8ff,0.9);
+      if(id==='stormbow'||id==='emberbow'){
+        const gc=id==='emberbow'?0xff7a2a:0x9ff6ff,ge=id==='emberbow'?0xff4a00:0x55d8ff;
+        const glow=MSU(gc,0.2,0.4,ge,0.9);
         add(new THREE.OctahedronGeometry(0.07,0),glow,0,0.52,0);add(new THREE.OctahedronGeometry(0.07,0),glow,0,-0.76,0);
       }
+      break;}
+    case 'wand':{
+      add(new THREE.CylinderGeometry(0.022,0.034,0.88,7),wood,0,-0.32,0);
+      add(new THREE.CylinderGeometry(0.04,0.036,0.16,6),gold,0,0.02,0);
+      add(new THREE.CylinderGeometry(0.046,0.03,0.09,6),gold,0,-0.72,0);
+      add(new THREE.OctahedronGeometry(0.115,0),MSU(W.col,0.15,0.2,W.col,0.95),0,-0.86,0);
+      const halo=add(new THREE.TorusGeometry(0.15,0.014,6,14),MG(W.col),0,-0.86,0,Math.PI/3,0,0.4);
+      halo.name='halo';
+      break;}
+    case 'orb':{
+      add(new THREE.CylinderGeometry(0.026,0.034,0.46,7),gold,0,-0.14,0);
+      add(new THREE.TorusGeometry(0.22,0.024,6,16),gold,0,-0.54,0,0,0,0);
+      add(new THREE.OctahedronGeometry(0.16,1),MSU(W.col,0.12,0.25,W.col,1.0),0,-0.54,0);
+      const halo=add(new THREE.TorusGeometry(0.26,0.016,6,16),MG(W.col),0,-0.54,0,Math.PI/2.4,0.3,0);
+      halo.name='halo';
       break;}
     case 'staff':{
       add(new THREE.CylinderGeometry(0.036,0.048,1.72,7),wood,0,-0.45,0);
       add(new THREE.CylinderGeometry(0.06,0.04,0.14,6),gold,0,-1.24,0);
       for(let i=0;i<3;i++){const a=i/3*TAU;add(new THREE.BoxGeometry(0.03,0.22,0.03),gold,Math.cos(a)*0.11,-1.36,Math.sin(a)*0.11,0,0,-Math.cos(a)*0.25);}
-      add(new THREE.OctahedronGeometry(0.18,1),MSU(W.col,0.18,0.2,W.col,0.85),0,-1.44,0);
-      const halo=add(new THREE.TorusGeometry(0.24,0.018,6,16),MG(W.col),0,-1.44,0,Math.PI/3,0,0.4);
+      add(new THREE.OctahedronGeometry(0.18,1),MSU(W.col,0.18,0.2,W.col,0.9),0,-1.44,0);
+      const halo=add(new THREE.TorusGeometry(0.25,0.018,6,16),MG(W.col),0,-1.44,0,Math.PI/3,0,0.4);
       halo.name='halo';
       break;}
   }
-  if(W.elem){const e=new THREE.Mesh(new THREE.OctahedronGeometry(0.065,0),MG(W.elem==='fire'?0xffa834:0xbff4ff));e.position.set(0,-0.12,0.045);g.add(e);}
+  if(W.elem&&W.kind!=='wand'&&W.kind!=='orb'&&W.kind!=='staff'){const e=new THREE.Mesh(new THREE.OctahedronGeometry(0.065,0),MG(W.elem==='fire'?0xffa834:0xbff4ff));e.position.set(0,-0.12,0.045);g.add(e);}
   return g;
 }
 
@@ -181,7 +209,10 @@ function removePickup(it){scene.remove(it.m);const i=pickups.indexOf(it);if(i>=0
 
 // ------------------------------------------------------------ chests
 const chests=[];
-const CHEST_POOL=[['iron','axe','spear','daggers','bow'],['iron','axe','spear','daggers','bow','maul','cutlass'],['maul','cutlass','crystalfangs','frostbrand','emberblade']];
+const CHEST_POOL={
+  mage:[['emberwand','frostwand'],['emberwand','frostwand','thornstaff','sunorb'],['thornstaff','sunorb','glacierstaff','cinderstaff']],
+  ranger:[['axe','spear','daggers'],['axe','spear','daggers','longbow','cutlass'],['longbow','cutlass','crystalfangs','emberbow']],
+};
 function makeChest(x,z,tier){
   const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rand()*TAU;
   const wood=M(tier>=2?0x5a3b6a:0x7a4e2a),trim=M(tier>=2?0xc9b8ff:0xd9a83a);
@@ -198,9 +229,10 @@ for(const c of campDefs){if(rand()<0.6){const a=rand()*TAU;makeChest(c.x+Math.co
 for(let k=0,t=0;k<55&&t<9000;t++){const x=rr(-HALF+40,HALF-40),z=rr(-HALF+40,HALF-40),h=heightAt(x,z);if(h<1.5||h>45||nearSite(x,z,6)||lavaAt(x,z)||slopeAt(x,z)>0.7)continue;
   if(chests.some(c=>Math.hypot(c.x-x,c.z-z)<60))continue;makeChest(x,z,Math.hypot(x,z)>450?1:0);k++;}
 const BIOME_MAT={meadow:'flint',forest:'ore',desert:'ore',marsh:'herb',frost:'crystal',ember:'ember'};
-function giveWeapon(p,id,quiet){
+function giveWeapon(p,spec,quiet){
+  const id=resolveWeapon(spec,p.role);
   if(p.weapons.some(w=>w.id===id)){p.coins+=20;if(!quiet)toast(p,`You already have ${wName(id)} · +20 🪙 instead`);return false;}
-  p.weapons.push({id,lvl:0});if(!quiet)toast(p,`New weapon: ${wName(id)}!<br><span style="font-size:14px">${TIER_NAME[WEAPONS[id].tier]} · switch with <b>${keyLabel(p,'swap')}</b></span>`,3.6);
+  p.weapons.push({id,lvl:0});if(!quiet)toast(p,`New ${p.role==='mage'?'arcane':'ranger'} gear: ${wName(id)}!<br><span style="font-size:14px">${TIER_NAME[WEAPONS[id].tier]} · switch with <b>${keyLabel(p,'swap')}</b></span>`,3.6);
   return true;
 }
 function openChest(p,c){
@@ -215,5 +247,5 @@ function openChest(p,c){
   if(c.tier>=2&&rand()<0.25)give('goldapple',1);
   stats.chests++;
   toast(p,`Chest opened! ${got.join(' · ')}`,3);
-  if(rand()<0.3+c.tier*0.25){const id=pick(CHEST_POOL[Math.min(2,c.tier)]);setTimeout(()=>giveWeapon(p,id),1200);}
+  if(rand()<0.32+c.tier*0.25){const pool=CHEST_POOL[p.role]||CHEST_POOL.ranger;const id=pick(pool[Math.min(2,c.tier)]);setTimeout(()=>giveWeapon(p,id),1200);}
 }

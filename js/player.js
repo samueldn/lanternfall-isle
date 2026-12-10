@@ -83,15 +83,15 @@ function makeHero(main,acc,hair,opts={}){
     add(new THREE.BoxGeometry(0.56,0.26,0.025),cMat,0,-0.13,0,c2);
     capeSegs.push(c0,c1,c2);
   }
-  // trader backpack / ranger quiver
+  // trader backpack / ranger quiver (for Ranger Odo & Ash)
   if(opts.style==='trader'){
     const pk=add(new THREE.BoxGeometry(0.46,0.52,0.28),mBoot,0,0.3,-0.32,torso);
     add(new THREE.CylinderGeometry(0.11,0.11,0.54,8),mAcc,0,0.58,-0.3,torso,0,0,Math.PI/2);
     add(new THREE.CylinderGeometry(0.06,0.06,0.14,6),MSU(0xffe08a,0.2,0.1,0xffb347,0.7),0.26,0.12,-0.34,torso);
-  } else if(opts.style==='ranger'){
-    const qv=new THREE.Group();qv.position.set(-0.14,0.34,-0.28);qv.rotation.z=0.35;torso.add(qv);
-    add(new THREE.CylinderGeometry(0.08,0.065,0.48,7),mBoot,0,0,0,qv);
-    for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(0.03,0.14,4),mWhite,i*0.035,0.28,0,qv);
+  } else if(opts.style==='ranger'||opts.style==='ash'){
+    const qv=new THREE.Group();qv.position.set(opts.style==='ash'?-0.19:-0.14,0.34,opts.style==='ash'?-0.3:-0.28);qv.rotation.z=0.38;torso.add(qv);
+    add(new THREE.CylinderGeometry(0.075,0.06,0.48,7),mBoot,0,0,0,qv);
+    for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(0.028,0.14,4),mWhite,i*0.032,0.28,0,qv);
   }
 
   // neck & head
@@ -115,6 +115,9 @@ function makeHero(main,acc,hair,opts={}){
   const hairSegs=[];
   const cap=add(new THREE.SphereGeometry(0.248,12,10),mHair,0,0.185,-0.025,head);cap.scale.set(1.01,0.92,1.03);
   if(opts.style==='wren'){
+    // Mage starlight circlet + bangs + articulated ponytail
+    add(new THREE.TorusGeometry(0.236,0.016,6,16),mGold,0,0.225,-0.01,head,Math.PI/2-0.12);
+    add(new THREE.OctahedronGeometry(0.045,0),MSU(0x8ff6ff,0.15,0.2,0x55e2ff,0.9),0,0.245,0.228,head);
     add(new THREE.SphereGeometry(0.11,8,7),mHair,0.11,0.25,0.16,head).scale.set(1.2,0.7,0.8);
     add(new THREE.SphereGeometry(0.095,8,7),mHair,-0.1,0.25,0.16,head).scale.set(1.1,0.65,0.75);
     add(new THREE.TorusGeometry(0.068,0.026,6,10),mGold,0,0.21,-0.25,head);
@@ -202,27 +205,30 @@ function makeHero(main,acc,hair,opts={}){
 }
 
 const KB=[
-  {up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',camL:'KeyQ',camR:'KeyE',jump:'Space',sprint:'ShiftLeft',attack:'KeyF',interact:'KeyR',eat:'KeyC',swap:'KeyG',
-   L:{jump:'Space',attack:'F',interact:'R',eat:'C',swap:'G'}},
-  {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',camL:'Semicolon',camR:'Quote',jump:'Enter',sprint:'ShiftRight',attack:'Slash',interact:'Period',eat:'Comma',swap:'KeyM',
-   L:{jump:'Enter',attack:'/',interact:'.',eat:',',swap:'M'}}
+  {up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',camL:'KeyQ',camR:'KeyE',jump:'Space',sprint:'ShiftLeft',attack:'KeyF',interact:'KeyR',eat:'KeyC',swap:'KeyG',ability:'KeyV',
+   L:{jump:'Space',attack:'F',interact:'R',eat:'C',swap:'G',ability:'V'}},
+  {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',camL:'Semicolon',camR:'Quote',jump:'Enter',sprint:'ShiftRight',attack:'Slash',interact:'Period',eat:'Comma',swap:'KeyM',ability:'KeyN',
+   L:{jump:'Enter',attack:'/',interact:'.',eat:',',swap:'M',ability:'N'}}
 ];
-const PADL={jump:'A',attack:'X',interact:'B',eat:'Y',swap:'RB'};
+const PADL={jump:'A',attack:'X',interact:'B',eat:'Y',swap:'RB',ability:'RT'};
 const spawnPt={x:villageDefs[0].x+2,z:villageDefs[0].z+9};
 function makePlayer(idx,name,main,acc,hair,x,z,css,opts){
   const m=makeHero(main,acc,hair,opts);scene.add(m.root);
   const y=heightAt(x,z);
   const inv={meals:[]};for(const k of Object.keys(ITEM))inv[k]=0;
-  const p={idx,name,m,css,shadow:makeShadow(0.62),pos:new THREE.Vector3(x,y,z),vel:new THREE.Vector3(),facing:0,camYaw:0,camPitch:0.34,
+  const role=opts.role||'ranger';
+  const startWeapons=role==='mage'?[{id:'wand',lvl:0}]:[{id:'bow',lvl:0},{id:'dirk',lvl:0}];
+  const p={idx,name,role,title:opts.title||'',abilityName:opts.abilityName||'',abilityMaxCd:opts.abilityMaxCd||7,abilityCd:0,castT:0,hasteT:0,bonded:false,bondCallT:0,
+    m,css,shadow:makeShadow(0.62),pos:new THREE.Vector3(x,y,z),vel:new THREE.Vector3(),facing:0,camYaw:0,camPitch:0.34,
     onGround:true,state:'ground',glide:false,hp:6,maxHp:6,stamina:100,maxStamina:100,exhausted:false,regenDelay:0,
-    inv,coins:5,weapons:[{id:'traveler',lvl:0}],wi:0,curW:null,attackT:0,attackDur:0.3,attackCd:0,hitDone:true,attackCombo:0,invuln:0,hurtFlash:0,downed:false,reviveProg:0,reviving:false,
+    inv,coins:5,weapons:startWeapons,wi:0,curW:null,attackT:0,attackDur:0.3,attackCd:0,hitDone:true,attackCombo:0,invuln:0,hurtFlash:0,downed:false,reviveProg:0,reviving:false,
     lastSafe:new THREE.Vector3(x,y,z),usingPad:false,walkPhase:0,hintT:0,toastT:0,chillT:0,tonicT:0,lavaT:0,travelIdx:0,swapUsed:false,biome:'meadow',biomeT:0,
     animSpeed:0,turnRate:0,prevFacing:0,landSquash:0,capeAng:0.15,capeVel:0,hairAng:0.15,hairVel:0,prevStepSin:0,swimRippleT:0,headYaw:0,headPitch:0};
   return p;
 }
 const players=[
-  makePlayer(0,'Wren',0x2a9d8f,0xf1e3c6,0x3d2b1f,spawnPt.x-1.6,spawnPt.z,'var(--p1)',{hero:true,style:'wren',eyeCol:0x2a7f78}),
-  makePlayer(1,'Ash',0xe07a2f,0x2b4c7e,0xd8d2c8,spawnPt.x+1.6,spawnPt.z,'var(--p2)',{hero:true,style:'ash',eyeCol:0x9c5522})
+  makePlayer(0,'Wren',0x2a9d8f,0xf1e3c6,0x3d2b1f,spawnPt.x-1.6,spawnPt.z,'var(--p1)',{hero:true,style:'wren',eyeCol:0x2a7f78,role:'mage',title:'Sister · Mage',abilityName:'Arcane Nova',abilityMaxCd:6}),
+  makePlayer(1,'Ash',0xe07a2f,0x2b4c7e,0xd8d2c8,spawnPt.x+1.6,spawnPt.z,'var(--p2)',{hero:true,style:'ash',eyeCol:0x9c5522,role:'ranger',title:'Brother · Ranger',abilityName:'Mending Breeze',abilityMaxCd:8})
 ];
 function equip(p){const w=p.weapons[p.wi];if(p.curW===w.id)return;p.curW=w.id;p.m.weapon.clear();p.m.weapon.add(makeWeaponMesh(w.id));}
 players.forEach(equip);
@@ -257,23 +263,103 @@ function pollPads(){
 function readInput(i){
   const k=KB[i],has=c=>keys.has(c);
   let mx=(has(k.right)?1:0)-(has(k.left)?1:0),my=(has(k.up)?1:0)-(has(k.down)?1:0),cam=(has(k.camL)?1:0)-(has(k.camR)?1:0),camV=0;
-  let jump=has(k.jump),sprint=has(k.sprint),attack=has(k.attack),interact=has(k.interact),eat=has(k.eat),swap=has(k.swap);
-  const kb=mx||my||cam||jump||sprint||attack||interact||eat||swap;let pu=false;
+  let jump=has(k.jump),sprint=has(k.sprint),attack=has(k.attack),interact=has(k.interact),eat=has(k.eat),swap=has(k.swap),ability=has(k.ability);
+  const kb=mx||my||cam||jump||sprint||attack||interact||eat||swap||ability;let pu=false;
   const pad=padFor[i];
   if(pad){
     const ax=pad.axes,dz=v=>Math.abs(v||0)<0.18?0:v,b=n=>!!(pad.buttons[n]&&pad.buttons[n].pressed);
     const lx=dz(ax[0]),ly=dz(ax[1]),rx=dz(ax[2]),ry=dz(ax[3]);
     if(lx||ly){mx+=lx;my-=ly;pu=true;} if(rx){cam-=rx;pu=true;} if(ry){camV+=ry;pu=true;}
     if(b(0)){jump=true;pu=true;} if(b(2)){attack=true;pu=true;} if(b(1)){interact=true;pu=true;} if(b(3)){eat=true;pu=true;}
-    if(b(5)){swap=true;pu=true;}
-    if(b(4)||b(6)||b(7)||b(10)){sprint=true;pu=true;}
+    if(b(5)){swap=true;pu=true;} if(b(7)){ability=true;pu=true;}
+    if(b(4)||b(6)||b(10)){sprint=true;pu=true;}
   }
   const pv=prevBtn[i];
   const inp={mx:clamp(mx,-1,1),my:clamp(my,-1,1),cam:clamp(cam,-1,1),camV,sprint,jumpHeld:jump,interactHeld:interact,attackHeld:attack,
-    jumpPressed:jump&&!pv.j,attackPressed:attack&&!pv.a,interactPressed:interact&&!pv.i,eatPressed:eat&&!pv.e,swapPressed:swap&&!pv.s};
-  pv.j=jump;pv.a=attack;pv.i=interact;pv.e=eat;pv.s=swap;
+    jumpPressed:jump&&!pv.j,attackPressed:attack&&!pv.a,interactPressed:interact&&!pv.i,eatPressed:eat&&!pv.e,swapPressed:swap&&!pv.s,abilityPressed:ability&&!pv.ab};
+  pv.j=jump;pv.a=attack;pv.i=interact;pv.e=eat;pv.s=swap;pv.ab=ability;
   if(pu)players[i].usingPad=true;else if(kb)players[i].usingPad=false;
   return inp;
+}
+
+// ------------------------------------------------------------ healing wisps & sibling abilities
+const healWisps=[];
+function spawnHealWisp(from,to,healAmt){
+  const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.24,1),MG(0x88ffb8));
+  m.position.set(from.pos.x,from.pos.y+1.4,from.pos.z);
+  scene.add(m);
+  healWisps.push({m,to,healAmt,t:0,dur:0.85,sx:from.pos.x,sy:from.pos.y+1.4,sz:from.pos.z});
+}
+function updateWisps(dt){
+  for(let i=healWisps.length-1;i>=0;i--){
+    const w=healWisps[i];w.t+=dt;const k=clamp(w.t/w.dur,0,1);
+    const tx=w.to.pos.x,ty=w.to.pos.y+1.2,tz=w.to.pos.z;
+    w.m.position.set(lerp(w.sx,tx,k),lerp(w.sy,ty,k)+Math.sin(k*Math.PI)*2.4,lerp(w.sz,tz,k));
+    w.m.rotation.y+=dt*8;
+    if(rand()<dt*22)burst(w.m.position.x,w.m.position.y,w.m.position.z,0x9effc8,1,1.4,0.35,1);
+    if(k>=1){
+      if(!w.to.downed){
+        const before=w.to.hp;w.to.hp=Math.min(w.to.maxHp,w.to.hp+w.healAmt);
+        w.to.stamina=Math.min(w.to.maxStamina,w.to.stamina+35);w.to.exhausted=false;w.to.chillT=0;
+        burst(tx,ty,tz,0x88ffb8,16,4.5,0.7,2);
+        toast(w.to,`🌿 Ash's Mending Wisp reached you! +${(w.to.hp-before)/2} ♥`,2.2);
+      }
+      scene.remove(w.m);healWisps.splice(i,1);
+    }
+  }
+}
+function castAbility(p){
+  const o=players[1-p.idx];
+  p.abilityCd=p.abilityMaxCd;p.castT=0.55;
+  if(p.role==='mage'){
+    // Wren: Arcane Nova — radiant starlight shockwave that damages, slows & marks foes for Ash
+    const w=p.weapons[p.wi],W=WEAPONS[w.id],dmg=4+W.tier+w.lvl;
+    const rad=7.8;
+    p.invuln=Math.max(p.invuln,1.1);
+    spawnGroundRing(p.pos.x,p.pos.y,p.pos.z,0.6,rad,0x7ff6ff,0.55,0.8);
+    spawnGroundRing(p.pos.x,p.pos.y+0.3,p.pos.z,0.4,rad*0.75,0xffe08a,0.42,0.65);
+    burst(p.pos.x,p.pos.y+1.2,p.pos.z,0x8ff6ff,26,8.5,0.75,4);
+    burst(p.pos.x,p.pos.y+1.2,p.pos.z,0xffe08a,12,6.5,0.6,3);
+    let hits=0;
+    for(const e of enemies){
+      if(!e.alive||!e.near)continue;
+      const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,d=Math.hypot(dx,dz);
+      if(d<rad+e.radius&&Math.abs(e.pos.y-p.pos.y)<4){
+        hits++;e.slowT=Math.max(e.slowT,3.5);
+        damageEnemy(e,dmg,p,{dx,dz,kb:18,elem:'frost'});
+      }
+    }
+    toast(p,hits?`✦ Arcane Nova struck ${hits} foe${hits>1?'s':''}!`:'✦ Arcane Nova!',1.6);
+  } else {
+    // Ash: Mending Breeze — ranger's woodland healing magic for himself & his sister Wren
+    p.hasteT=3.5;
+    const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+2);
+    p.stamina=Math.min(p.maxStamina,p.stamina+40);p.exhausted=false;p.chillT=0;
+    spawnGroundRing(p.pos.x,p.pos.y,p.pos.z,0.5,5.8,0x7dffb0,0.6,0.75);
+    burst(p.pos.x,p.pos.y+1.1,p.pos.z,0x88ffb8,20,4.5,0.8,2);
+    burst(p.pos.x,p.pos.y+1.2,p.pos.z,0xffe08a,10,3.5,0.7,1);
+    const od=Math.hypot(o.pos.x-p.pos.x,o.pos.z-p.pos.z);
+    if(o.downed&&od<12){
+      o.reviveProg+=0.85;
+      burst(o.pos.x,o.pos.y+0.8,o.pos.z,0x88ffb8,14,4,0.7,2);
+      if(o.reviveProg>=1.35)revive(o,p);
+      else toastAll(`🌿 Ash's Mending Breeze steadied ${o.name}!`,2.2);
+    } else if(!o.downed&&od<12){
+      const ob=o.hp;o.hp=Math.min(o.maxHp,o.hp+3);
+      o.stamina=Math.min(o.maxStamina,o.stamina+45);o.exhausted=false;o.chillT=0;
+      burst(o.pos.x,o.pos.y+1.2,o.pos.z,0x88ffb8,18,4.5,0.75,2);
+      const ph=p.hp-before,oh=o.hp-ob;
+      toast(p,`🌿 Mending Breeze!${ph?` +${ph/2} ♥`:''}${oh?` · Wren +${oh/2} ♥`:' · refreshed Wren'}`,2.2);
+      toast(o,oh?`🌿 Ash's Mending Breeze healed you! +${oh/2} ♥`:`🌿 Ash's Mending Breeze refreshed your stamina!`,2.2);
+    } else if(!o.downed&&od<30){
+      spawnHealWisp(p,o,2);
+      const ph=p.hp-before;
+      toast(p,`🌿 Mending Breeze!${ph?` +${ph/2} ♥`:''} · sent healing wisp to Wren`,2.2);
+    } else {
+      const ph=p.hp-before;
+      toast(p,`🌿 Mending Breeze!${ph?` +${ph/2} ♥`:''} · +stamina`,1.8);
+    }
+  }
 }
 
 // ------------------------------------------------------------ actions
@@ -284,21 +370,33 @@ function damagePlayer(p,dmg,sx,sz){
   if(sx!==undefined){const dx=p.pos.x-sx,dz=p.pos.z-sz,d=Math.hypot(dx,dz)||1;if(p.state!=='swim'){p.vel.set(dx/d*8,5.5,dz/d*8);p.onGround=false;p.pos.y+=0.05;}}
   p.glide=false;
   burst(p.pos.x,p.pos.y+1.2,p.pos.z,0xff5a5a,8,4,0.5);
+  const o=players[1-p.idx];
+  if(p.hp>0&&p.hp<=2&&!o.downed&&o.bondCallT<=0){
+    o.bondCallT=14;
+    if(p.idx===0)toast(o,`Ash: “Wren’s hurt! Get close and press <b>${keyLabel(o,'ability')}</b> for Mending Breeze!”`,3.4);
+    else toast(o,`Wren: “Ash, watch out! Fall back behind my Arcane Nova (<b>${keyLabel(o,'ability')}</b>)!”`,3.4);
+  }
   if(p.hp<=0)downPlayer(p);
 }
 function downPlayer(p){
   p.downed=true;p.glide=false;p.vel.set(0,0,0);p.reviveProg=0;
   const o=players[1-p.idx];
-  if(!o.downed){toast(o,`${p.name} is down! Get close and hold <b>${keyLabel(o,'interact')}</b> to revive them.`,4);toast(p,'You fell…',2);}
+  if(!o.downed){
+    const call=p.idx===0?`Wren is down! “Hold on, sis — I’m coming!”`:`Ash is down! “Don’t you dare fall on me, brother!”`;
+    toast(o,`${call}<br><span style="font-size:14px">Stand close and hold <b>${keyLabel(o,'interact')}</b> to revive them.</span>`,4.5);
+    toast(p,`${o.name} is coming for you…`,2.5);
+  }
 }
-function revive(p,by){p.downed=false;p.hp=Math.min(p.maxHp,6);p.invuln=2;p.reviveProg=0;p.stamina=p.maxStamina;p.exhausted=false;
-  burst(p.pos.x,p.pos.y+1,p.pos.z,0xffe08a,18,5,0.9);toast(p,`${by.name} revived you!`);toast(by,`You revived ${p.name}!`);}
+function revive(p,by){p.downed=false;p.hp=Math.min(p.maxHp,6);p.invuln=2.2;p.reviveProg=0;p.stamina=p.maxStamina;p.exhausted=false;
+  burst(p.pos.x,p.pos.y+1,p.pos.z,0xffe08a,20,5,0.9);burst(p.pos.x,p.pos.y+1.1,p.pos.z,0x8ff6ff,10,4,0.8);
+  toast(p,p.idx===0?`Ash pulled you up! “Got you, sis.”`:`Wren pulled you up! “I’ve got you, Ash.”`,2.6);
+  toast(by,`You revived ${p.name}! “Never walk in the dark alone.”`,2.6);}
 function eat(p){
   if(p.hp>=p.maxHp){toast(p,'Already at full health');return;}
   const miss=p.maxHp-p.hp,opts=[];
   p.inv.meals.forEach((v,i)=>opts.push({heal:v,meal:i}));
   for(const t of [...FOODS,'potion'])if(p.inv[t]>0)opts.push({heal:ITEM[t].heal,type:t});
-  if(!opts.length){toast(p,'Nothing to eat. Gather food, cook meals or buy potions.');return;}
+  if(!opts.length){toast(p,p.role==='ranger'?`Nothing to eat. Use <b>${keyLabel(p,'ability')}</b> Mending Breeze or gather food.`:'Nothing to eat. Gather food, cook meals, or ask Ash for Mending Breeze!');return;}
   const fit=opts.filter(o=>o.heal<=miss);
   const pk=fit.length?fit.reduce((a,b)=>b.heal>a.heal?b:a):opts.reduce((a,b)=>b.heal<a.heal?b:a);
   if(pk.meal!==undefined)p.inv.meals.splice(pk.meal,1);else p.inv[pk.type]--;
@@ -321,11 +419,13 @@ function lightLantern(L){
   L.beamMat.color.setHex(COL_GOLD);L.beamMat.opacity=0.32;
   for(const pl of L.plates)pl.glowMat.color.setHex(COL_GOLD);
   burst(L.x,L.y+5.4,L.z,COL_GOLD,40,9,1.4);
-  for(const p of players){p.maxHp=Math.min(MAX_HP,p.maxHp+2);p.hp=p.maxHp;p.maxStamina=Math.min(MAX_STAM,p.maxStamina+20);p.stamina=p.maxStamina;p.exhausted=false;}
+  for(const p of players){p.maxHp=Math.min(MAX_HP,p.maxHp+2);p.hp=p.maxHp;p.maxStamina=Math.min(MAX_STAM,p.maxStamina+20);p.stamina=p.maxStamina;p.exhausted=false;p.abilityCd=0;}
   L.fire.found=true;
   const lit=lanterns.filter(l=>l.lit).length;
-  toastAll(`✦ ${L.name} lit! ✦<br><span style="font-size:15px">+1 heart · more stamina · ${lit}/${lanterns.length} lanterns</span>`,4);
-  if(lit===lanterns.length)setTimeout(showVictory,2500);
+  const mem=LANTERN_LORE[L.name];
+  if(mem&&!unlockedMemories.some(m=>m.name===L.name))unlockedMemories.push({name:L.name,text:mem});
+  toastAll(`✦ ${L.name} lit! ✦<br><span style="font-size:15px">+1 heart · more stamina · ${lit}/${lanterns.length} lanterns</span>${mem?`<br><span style="font-size:13.5px;color:#ffe9b8;font-weight:400">${mem}</span>`:''}`,6.5);
+  if(lit===lanterns.length)setTimeout(showVictory,3200);
 }
 function takeItems(type,n,a,b){const fa=Math.min(n,a.inv[type]);a.inv[type]-=fa;n-=fa;if(n>0&&b)b.inv[type]-=Math.min(n,b.inv[type]);}
 function lightFire(c,p,o,shared){
@@ -349,8 +449,13 @@ function travel(p,dest){
 let checkpoint={x:spawnPt.x,z:spawnPt.z,name:'where you woke up'};
 function updatePlayer(p,inp,dt){
   const o=players[1-p.idx];
+  const od=Math.hypot(o.pos.x-p.pos.x,o.pos.z-p.pos.z);
+  p.bonded=!p.downed&&!o.downed&&od<18;
   p.invuln=Math.max(0,p.invuln-dt);p.attackCd=Math.max(0,p.attackCd-dt);p.hurtFlash=Math.max(0,p.hurtFlash-dt);p.hintT=Math.max(0,p.hintT-dt);
-  p.chillT=Math.max(0,p.chillT-dt);p.tonicT=Math.max(0,p.tonicT-dt);p.lavaT=Math.max(0,p.lavaT-dt);p.swapUsed=false;
+  p.chillT=Math.max(0,p.chillT-dt);p.tonicT=Math.max(0,p.tonicT-dt);p.lavaT=Math.max(0,p.lavaT-dt);p.castT=Math.max(0,p.castT-dt);
+  p.hasteT=Math.max(0,p.hasteT-dt);p.bondCallT=Math.max(0,p.bondCallT-dt);
+  p.abilityCd=Math.max(0,p.abilityCd-dt*(p.bonded?1.4:1));
+  p.swapUsed=false;
   p.camYaw+=inp.cam*2.4*dt;p.camPitch=clamp(p.camPitch+inp.camV*1.4*dt,0.05,1.1);
   if(p.downed){
     const g=heightAt(p.pos.x,p.pos.z);p.pos.y=Math.max(g,Math.min(p.pos.y,WATER-0.7>g?WATER-0.4:g));if(WATER-g>1.1)p.pos.y=WATER-0.4;
@@ -359,7 +464,7 @@ function updatePlayer(p,inp,dt){
   F.set(-Math.sin(p.camYaw),0,-Math.cos(p.camYaw));R.set(Math.cos(p.camYaw),0,-Math.sin(p.camYaw));
   D.set(0,0,0).addScaledVector(F,inp.my).addScaledVector(R,inp.mx);
   let mag=Math.min(1,D.length());if(mag>0.08)D.normalize();else{D.set(0,0,0);mag=0;}
-  const canStam=!p.exhausted&&p.stamina>0,slow=p.chillT>0?0.6:1;
+  const canStam=!p.exhausted&&p.stamina>0,slow=(p.chillT>0?0.6:1)*(p.hasteT>0?1.18:1);
   let drain=0,state;
   const g=heightAt(p.pos.x,p.pos.z);
   const ox=p.pos.x,oz=p.pos.z;
@@ -382,7 +487,8 @@ function updatePlayer(p,inp,dt){
     } else {
       state='ground';
       const sprinting=inp.sprint&&canStam&&mag>0.1;
-      let sp=(sprinting?12:(p.exhausted?4.2:7.5))*slow;if(g<WATER)sp*=0.7;if(sprinting)drain=16;
+      const sprintSpd=p.role==='ranger'?13.2:11.8;
+      let sp=(sprinting?sprintSpd:(p.exhausted?4.2:7.6))*slow;if(g<WATER)sp*=0.7;if(sprinting)drain=16;
       const k=1-Math.exp(-14*dt);p.vel.x=lerp(p.vel.x,D.x*sp*mag,k);p.vel.z=lerp(p.vel.z,D.z*sp*mag,k);
       if(inp.jumpPressed){p.vel.y=10.5;p.onGround=false;}
       if(g>WATER+0.3&&!lavaAt(p.pos.x,p.pos.z))p.lastSafe.copy(p.pos);
@@ -398,8 +504,8 @@ function updatePlayer(p,inp,dt){
     if(inp.jumpPressed){if(p.glide)p.glide=false;else if(canStam&&p.vel.y<5)p.glide=true;}
     if(p.glide&&!canStam)p.glide=false;
     if(p.glide){
-      state='glide';drain=7;
-      const tx=mag>0.1?D.x:Math.sin(p.facing),tz=mag>0.1?D.z:Math.cos(p.facing),gs=10.5*Math.max(mag,0.55),k=1-Math.exp(-2.5*dt);
+      state='glide';drain=p.role==='mage'?5.2:7;
+      const tx=mag>0.1?D.x:Math.sin(p.facing),tz=mag>0.1?D.z:Math.cos(p.facing),gs=(p.role==='mage'?11.2:10.5)*Math.max(mag,0.55),k=1-Math.exp(-2.5*dt);
       p.vel.x=lerp(p.vel.x,tx*gs,k);p.vel.z=lerp(p.vel.z,tz*gs,k);
       if(p.vel.y<-2.4)p.vel.y=lerp(p.vel.y,-2.4,1-Math.exp(-7*dt));
     } else {
@@ -428,11 +534,16 @@ function updatePlayer(p,inp,dt){
       if(state==='swim'){p.hp=Math.max(0,p.hp-2);p.pos.copy(p.lastSafe);p.vel.set(0,0,0);p.onGround=true;p.stamina=p.maxStamina;p.exhausted=false;
         toast(p,'You ran out of stamina and washed ashore. −1 ♥');if(p.hp<=0)downPlayer(p);}}
     }
-  } else if(state==='ground'){p.regenDelay-=dt;if(p.regenDelay<=0){p.stamina=Math.min(p.maxStamina,p.stamina+46*dt);if(p.stamina>=p.maxStamina)p.exhausted=false;}}
+  } else if(state==='ground'){p.regenDelay-=dt;if(p.regenDelay<=0){p.stamina=Math.min(p.maxStamina,p.stamina+(p.bonded?58:46)*dt);if(p.stamina>=p.maxStamina)p.exhausted=false;}}
   // facing
   const hv=Math.hypot(p.vel.x,p.vel.z);
   if(state!=='climb'&&state!=='slide'&&hv>0.6)p.facing+=angleDiff(p.facing,Math.atan2(p.vel.x,p.vel.z))*Math.min(1,12*dt);
   if(Math.abs(inp.cam)<0.01&&mag>0.1&&inp.my>-0.3&&state!=='climb')p.camYaw+=angleDiff(p.camYaw,p.facing+Math.PI)*Math.min(1,0.9*dt*mag);
+  // signature class ability
+  if(inp.abilityPressed&&state!=='swim'&&state!=='climb'&&state!=='slide'){
+    if(p.abilityCd<=0)castAbility(p);
+    else toast(p,`${p.abilityName} recharging (${p.abilityCd.toFixed(1)}s)`,1.0);
+  }
   // attack
   const W=WEAPONS[p.weapons[p.wi].id];
   if(inp.attackPressed&&p.attackCd<=0&&state!=='swim'&&state!=='climb'&&state!=='slide'){
@@ -450,11 +561,10 @@ function updatePlayer(p,inp,dt){
       break;}}
   // interaction prompts
   let prompt='';p.reviving=false;
-  const od=Math.hypot(o.pos.x-p.pos.x,o.pos.z-p.pos.z);
   if(o.downed&&od<2.8){
-    if(inp.interactHeld){p.reviving=true;o.reviveProg+=dt;if(rand()<dt*8)burst(o.pos.x,o.pos.y+0.7,o.pos.z,0xffe08a,2,2.5,0.45,2);if(o.reviveProg>=1.6)revive(o,p);}
+    if(inp.interactHeld){p.reviving=true;o.reviveProg+=dt;if(rand()<dt*8)burst(o.pos.x,o.pos.y+0.7,o.pos.z,0xffe08a,2,2.5,0.45,2);if(o.reviveProg>=1.35)revive(o,p);}
     else o.reviveProg=Math.max(0,o.reviveProg-dt);
-    prompt=`Hold <b>${keyLabel(p,'interact')}</b> to revive ${o.name}<span class="bar"><i style="width:${Math.round(o.reviveProg/1.6*100)}%"></i></span>`;
+    prompt=`Hold <b>${keyLabel(p,'interact')}</b> to revive ${o.name}<span class="bar"><i style="width:${Math.round(o.reviveProg/1.35*100)}%"></i></span>`;
   } else {
     const npc=npcs.find(n=>Math.hypot(n.x-p.pos.x,n.z-p.pos.z)<3);
     const chest=!npc&&chests.find(c=>!c.opened&&Math.abs(c.x-p.pos.x)<2.4&&Math.abs(c.z-p.pos.z)<2.4&&Math.hypot(c.x-p.pos.x,c.z-p.pos.z)<2.4);
@@ -467,7 +577,7 @@ function updatePlayer(p,inp,dt){
         if(!c.lit){
           const shared=od<6&&!o.downed,w=p.inv.wood+(shared?o.inv.wood:0),f=p.inv.flint+(shared?o.inv.flint:0),ok=w>=FIRE_WOOD&&f>=FIRE_FLINT;
           prompt=ok?`<b>${key}</b> Light campfire (${FIRE_WOOD} 🪵 + ${FIRE_FLINT} 🪨)`:`Unlit campfire · 🪵 ${Math.min(w,FIRE_WOOD)}/${FIRE_WOOD} · 🪨 ${Math.min(f,FIRE_FLINT)}/${FIRE_FLINT}`;
-          if(inp.interactPressed){if(ok)lightFire(c,p,o,shared);else toast(p,'Not enough to light it. Chop trees for wood, and search near rocks for flint.',3.2);}
+          if(inp.interactPressed){if(ok)lightFire(c,p,o,shared);else toast(p,'Not enough to light it. Gather wood from trees and flint near rocks.',3.2);}
         } else {
           const n=COOKABLE.reduce((s,t)=>s+p.inv[t],0),dests=travelTargets(c);
           prompt=n?`<b>${key}</b> Cook ${n} ingredient${n>1?'s':''}`:`🔥 ${c.name} · save point`;
@@ -481,6 +591,18 @@ function updatePlayer(p,inp,dt){
   if(inp.eatPressed)eat(p);
   p.prompt=prompt;
 }
+function tryChopTree(p,W){
+  let best=null,bd=1e9;
+  for(const t of treeList){const dx=t.x-p.pos.x,dz=t.z-p.pos.z;if(Math.abs(dx)>3||Math.abs(dz)>3||Math.abs(t.y-p.pos.y)>2.5)continue;
+    const d=Math.hypot(dx,dz);if(d<1.4+0.45*t.s&&d<bd&&(d<0.8||Math.abs(angleDiff(p.facing,Math.atan2(dx,dz)))<1.3)){bd=d;best=t;}}
+  if(!best)return false;
+  burst(best.x,best.y+1.1,best.z,best.kind==='cactus'?0x4f8a3e:0x9a6a3e,7,4,0.45);
+  const cap=best.kind==='cactus'?2:4,res=best.kind==='cactus'?'cactus':'wood';
+  const yieldN=best.kind==='cactus'?1:((W.chop||1)+(p.role==='ranger'&&!W.ranged?1:0));
+  if((best.chops||0)<cap){const n=Math.min(cap-(best.chops||0),yieldN);best.chops=(best.chops||0)+n;p.inv[res]+=n;toast(p,`+${n} ${ITEM[res].icon} ${ITEM[res].label}${best.chops>=cap?' · bare until dawn':''}`,1.3);}
+  else toast(p,'This one has given all it can today.',1.4);
+  return true;
+}
 function doHit(p){
   const w=p.weapons[p.wi],W=WEAPONS[w.id],dmg=W.dmg+w.lvl;
   const fx=Math.sin(p.facing),fz=Math.cos(p.facing);
@@ -488,12 +610,17 @@ function doHit(p){
     // aim assist: nearest enemy in front
     let best=null,bs=1e9;for(const e of enemies){if(!e.alive||!e.near)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,d=Math.hypot(dx,dz);if(d>34)continue;
       const ad=Math.abs(angleDiff(p.facing,Math.atan2(dx,dz)));if(ad>0.5)continue;const s=d*(1+ad*3);if(s<bs){bs=s;best=e;}}
+    // allow Mage/Bow to harvest nearby trees when no enemy is closer
+    if((!best||Math.hypot(best.pos.x-p.pos.x,best.pos.z-p.pos.z)>4)&&tryChopTree(p,W)){
+      if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb')burst(p.pos.x+fx*1.1,p.pos.y+1.2,p.pos.z+fz*1.1,W.col,6,3,0.3,2);
+      return;
+    }
     const sx=p.pos.x+fx*0.6,sy=p.pos.y+1.3,sz=p.pos.z+fz*0.6;let dx=fx,dy=0.04,dz=fz;
     if(best){const ty=best.pos.y+(best.T.fly||0)+0.8*best.T.scale;dx=best.pos.x-sx;dy=ty-sy;dz=best.pos.z-sz;const d=Math.hypot(dx,dy,dz);dx/=d;dy/=d;dz/=d;}
     const n=W.multi||1;
     for(let i=0;i<n;i++){const a=(i-(n-1)/2)*0.12,c=Math.cos(a),s=Math.sin(a);
       spawnProj({x:sx,y:sy,z:sz,dx:dx*c-dz*s,dy,dz:dx*s+dz*c,spd:W.spd,dmg,type:W.ranged,owner:p,splash:W.splash,elem:W.elem});}
-    if(W.kind==='staff')burst(sx+fx*0.4,sy+0.3,sz+fz*0.4,W.col,8,3.5,0.35,2);
+    if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb')burst(sx+fx*0.4,sy+0.25,sz+fz*0.4,W.col,8,3.5,0.35,2);
     return;
   }
   const slashCol=W.elem==='fire'?0xff9638:W.elem==='frost'?0x9ef0ff:W.tier>=4?0xffe08a:0xe8f4ff;
@@ -514,17 +641,7 @@ function doHit(p){
     burst(ix,iy+0.3,iz,0xd9c9a0,10,4.5,0.45);
     spawnGroundRing(ix,iy,iz,0.4,2.4,slashCol,0.35,0.6);
   }
-  if(!hit){
-    let best=null,bd=1e9;
-    for(const t of treeList){const dx=t.x-p.pos.x,dz=t.z-p.pos.z;if(Math.abs(dx)>3||Math.abs(dz)>3||Math.abs(t.y-p.pos.y)>2.5)continue;
-      const d=Math.hypot(dx,dz);if(d<1.4+0.45*t.s&&d<bd&&(d<0.8||Math.abs(angleDiff(p.facing,Math.atan2(dx,dz)))<1.3)){bd=d;best=t;}}
-    if(best){hit=true;
-      burst(best.x,best.y+1.1,best.z,best.kind==='cactus'?0x4f8a3e:0x9a6a3e,7,4,0.45);
-      const cap=best.kind==='cactus'?2:4,res=best.kind==='cactus'?'cactus':'wood';
-      if((best.chops||0)<cap){const n=Math.min(cap-(best.chops||0),best.kind==='cactus'?1:(W.chop||1));best.chops=(best.chops||0)+n;p.inv[res]+=n;toast(p,`+${n} ${ITEM[res].icon} ${ITEM[res].label}${best.chops>=cap?' · bare until dawn':''}`,1.3);}
-      else toast(p,'This one has given all it can today.',1.4);
-    }
-  }
+  if(!hit)hit=tryChopTree(p,W);
   if(!hit)burst(p.pos.x+fx*1.4,p.pos.y+1.1,p.pos.z+fz*1.4,slashCol,3,2,0.2,4);
 }
 
@@ -647,18 +764,28 @@ function animPlayer(p,dt,t){
     armLX=-0.4;armRX=-0.6;armLZ=0.45;armRZ=-0.55;elbowLX=-0.6;elbowRX=-0.5;
   }
 
-  // multi-phase combat animation override
+  // multi-phase combat & special ability animation override
   const W=WEAPONS[p.weapons[p.wi].id];
-  if(p.attackT>0&&st!=='downed'&&st!=='swim'&&st!=='climb'&&st!=='glide'){
+  if(p.castT>0&&st!=='downed'&&st!=='swim'&&st!=='climb'&&st!=='glide'){
+    const k=1-p.castT/0.55,s=Math.sin(k*Math.PI);
+    if(p.role==='mage'){
+      pelvisY+=s*0.14;torsoX-=s*0.16;
+      armLX=-2.35;armRX=-2.35;armLZ=0.45+s*0.45;armRZ=-0.45-s*0.45;elbowLX=-0.25;elbowRX=-0.25;
+    } else {
+      torsoX-=s*0.1;
+      armLX=-1.85-s*0.45;armLZ=0.32+s*0.25;elbowLX=-0.45;
+      armRX=-1.15;armRZ=-0.2;elbowRX=-0.75;
+    }
+  } else if(p.attackT>0&&st!=='downed'&&st!=='swim'&&st!=='climb'&&st!=='glide'){
     const k=1-p.attackT/p.attackDur;
     if(W.kind==='bow'){
       const draw=k<0.55?smoothstep(0,0.55,k):1-smoothstep(0.55,0.9,k);
       torsoY=-0.85*draw;armLX=-1.55;armLZ=0.1;elbowLX=-0.1;
       armRX=-1.45-draw*0.18;armRZ=-0.35*draw;elbowRX=-0.35-draw*1.35;
-    } else if(W.kind==='staff'){
+    } else if(W.kind==='staff'||W.kind==='wand'||W.kind==='orb'){
       const cast=Math.sin(k*Math.PI);
       torsoX-=cast*0.14;torsoY=lerp(-0.4,0.55,k);
-      armRX=lerp(-2.5,-1.1,smoothstep(0.15,0.7,k));elbowRX=-0.25;armLX=-0.9;elbowLX=-0.65;
+      armRX=lerp(-2.45,-1.15,smoothstep(0.15,0.7,k));elbowRX=-0.25;armLX=-0.95;elbowLX=-0.65;
     } else if(W.kind==='hammer'||W.kind==='great'){
       if(k<0.36){
         const u=smoothstep(0,0.36,k);
@@ -752,9 +879,9 @@ function animPlayer(p,dt,t){
     m.hairSegs[0].rotation.z=clamp(p.turnRate*0.08,-0.3,0.3);
   }
 
-  // spin staff halo & warm belt lantern at night
-  const halo=m.weapon.getObjectByName('halo');if(halo)halo.rotation.z+=dt*2.4;
-  if(m.lanternMat){const nightGlow=isNight()?1.8:0.35;m.lanternMat.emissiveIntensity=lerp(m.lanternMat.emissiveIntensity,nightGlow,1-Math.exp(-3*dt));}
+  // spin arcane halo & warm Kindred Charm glow at night or when bonded
+  const halo=m.weapon.getObjectByName('halo');if(halo)halo.rotation.z+=dt*2.6;
+  if(m.lanternMat){const glow=(isNight()?1.8:0.35)+(p.bonded?0.95+Math.sin(t*4)*0.25:0);m.lanternMat.emissiveIntensity=lerp(m.lanternMat.emissiveIntensity,glow,1-Math.exp(-4*dt));}
 
   m.glider.visible=st==='glide';
   m.weapon.visible=st!=='swim'&&st!=='climb'&&st!=='glide';
