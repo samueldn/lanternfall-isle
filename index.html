@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternfall Isle</title>
+<style>
+  :root{
+    --ink:#f6f1e3; --muted:#b9b4a6; --panel:rgba(14,18,28,.72); --line:rgba(255,255,255,.16);
+    --p1:#4fd1c1; --p2:#f5a65b; --gold:#ffd166; --cyan:#9ff6ff; --bg:#0b1020;
+  }
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+  canvas#game{display:block;position:fixed;inset:0}
+  #divider{position:fixed;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:#0b1020;pointer-events:none;display:none}
+  .hud{position:fixed;top:0;bottom:0;width:50%;pointer-events:none;overflow:hidden;display:none}
+  #hud0{left:0} #hud1{left:50%}
+  .stats{position:absolute;top:12px;left:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:44%}
+  .hearts{font-size:22px;line-height:1.05;text-shadow:0 2px 3px rgba(0,0,0,.6);max-width:220px}
+  .heart{display:inline-block;width:1.02em;text-align:center}
+  .heart.full{color:#ff4d5e}
+  .heart.empty{color:rgba(30,30,40,.75)}
+  .heart.half{background:linear-gradient(90deg,#ff4d5e 50%,rgba(30,30,40,.75) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stam{height:10px;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid var(--line);overflow:hidden;max-width:300px}
+  .stam .fill{height:100%;background:linear-gradient(90deg,#6fd38a,#c8f78d)}
+  .stam.ex .fill{background:linear-gradient(90deg,#e04f4f,#f08a5d)}
+  .stam.tonic .fill{background:linear-gradient(90deg,#ffd34d,#fff3a8)}
+  .inv{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:14px;line-height:1.45}
+  .quests{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:12.5px;line-height:1.5;display:none}
+  .quests span{color:var(--gold);margin-left:4px} .quests .qd{color:#7dffb0} .quests .qd span{color:#7dffb0}
+  .compass{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);padding:5px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
+  .arrow{display:inline-block;width:16px;text-align:center;color:var(--cyan);font-size:15px;transition:none}
+  .bossbar{position:absolute;top:46px;left:50%;transform:translateX(-50%);width:46%;text-align:center;display:none}
+  .bname{font-family:Georgia,serif;font-size:15px;color:#ffb08a;text-shadow:0 2px 3px #000;margin-bottom:3px}
+  .bbar{height:9px;background:rgba(0,0,0,.6);border:1px solid rgba(255,180,120,.5);border-radius:5px;overflow:hidden}
+  .bbar i{display:block;height:100%;background:linear-gradient(90deg,#c0302a,#ff8a3a)}
+  .mini{position:absolute;top:12px;right:12px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:#123}
+  .lit{position:absolute;top:142px;right:12px;width:150px;text-align:right;font-size:13px;color:var(--gold);text-shadow:0 1px 2px #000}
+  .clock{position:absolute;top:160px;right:12px;width:220px;text-align:right;font-size:12px;color:var(--muted);text-shadow:0 1px 2px #000}
+  .name{position:absolute;bottom:14px;left:14px;font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+    padding:4px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+  #hud0 .name{color:var(--p1)} #hud1 .name{color:var(--p2)}
+  .keys{position:absolute;bottom:14px;right:14px;font-size:11px;color:var(--muted);background:var(--panel);border-radius:8px;padding:4px 8px;max-width:62%;text-align:right}
+  .prompt{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);
+    padding:8px 14px;border-radius:10px;font-size:15px;display:none;white-space:nowrap;text-align:center;line-height:1.5}
+  .prompt .bar{display:inline-block;width:80px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-left:8px;vertical-align:middle;overflow:hidden}
+  .prompt .bar i{display:block;height:100%;background:var(--gold)}
+  .toast{position:absolute;top:30%;left:50%;transform:translateX(-50%);text-align:center;font-size:18px;font-weight:700;
+    text-shadow:0 2px 5px #000,0 0 2px #000;opacity:0;transition:opacity .25s;width:86%}
+  .banner{position:absolute;top:19%;left:50%;transform:translateX(-50%);font-family:Georgia,serif;font-size:30px;color:#ffe9b8;letter-spacing:.06em;
+    text-shadow:0 3px 8px #000;opacity:0;transition:opacity .8s;white-space:nowrap}
+  .vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,0,30,.6));opacity:0}
+  .downed{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,0,10,.2) 30%,rgba(90,0,20,.65));display:none;
+    align-items:center;justify-content:center;text-align:center;font-size:18px;text-shadow:0 2px 4px #000;padding:0 10%}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5;display:flex;align-items:center;justify-content:center;font-size:22px}
+  #loading{position:fixed;inset:0;z-index:20;background:#0b1020;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd98a;font-family:Georgia,serif}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,.5);z-index:10;padding:16px;box-sizing:border-box}
+  .overlay.hidden{display:none}
+  .card{max-width:1000px;width:100%;max-height:94vh;overflow:auto;background:rgba(14,18,30,.93);border:1px solid var(--line);
+    border-radius:18px;padding:24px 28px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;margin:0;color:#ffd98a;letter-spacing:.01em}
+  .tagline{margin:4px 0 16px;color:var(--muted);font-size:17px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .col h2{margin:0 0 8px;font-size:17px} .col.p1 h2{color:var(--p1)} .col.p2 h2{color:var(--p2)}
+  table{border-collapse:collapse;font-size:14px;width:100%} td{padding:2px 0;vertical-align:top} td:first-child{color:var(--muted);width:50%}
+  kbd{display:inline-block;background:#26304a;border:1px solid #3c4a6e;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-family:inherit;font-size:12.5px;margin-right:2px}
+  .tips{columns:2;font-size:13.5px;color:#ddd6c4;margin:14px 0 8px;padding-left:18px} .tips li{margin-bottom:4px;break-inside:avoid}
+  .pad{font-size:13px;color:var(--muted);margin:8px 0 14px}
+  .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  button{font:inherit;font-size:18px;font-weight:700;color:#2a1800;background:linear-gradient(#ffd98a,#f0a640);border:0;border-radius:12px;padding:12px 26px;cursor:pointer;box-shadow:0 4px 0 #a8621d}
+  button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8621d}
+  .hint{color:var(--muted);font-size:14px}
+  #mapwrap{display:none;gap:18px;margin:0 0 16px;align-items:flex-start;flex-wrap:wrap}
+  #worldmap{width:440px;height:440px;border-radius:12px;border:1px solid var(--line);background:#1d5a86;max-width:100%}
+  #questlog{flex:1;min-width:260px;font-size:13.5px;max-height:440px;overflow:auto}
+  #questlog h3{margin:0 0 6px;font-size:16px;color:#ffd98a} #questlog .ql{margin-bottom:8px} #questlog span{color:var(--gold)} #questlog small{color:var(--muted)}
+  #victory .card{text-align:center;max-width:560px}
+  #victory h1{font-size:38px}
+  @media (max-width:700px){ .cols{grid-template-columns:1fr} .tips{columns:1} h1{font-size:34px} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="divider"></div>
+<div class="hud" id="hud0"></div>
+<div class="hud" id="hud1"></div>
+<div id="fade"></div>
+<div id="loading">Raising the isle from the sea…</div>
+
+<div class="overlay" id="title">
+  <div class="card">
+    <h1>Lanternfall Isle</h1>
+    <p class="tagline">Eight lanterns have gone dark across a vast isle. It takes two to light each one.</p>
+    <div id="mapwrap"><canvas id="worldmap" width="440" height="440"></canvas><div id="questlog"></div></div>
+    <div class="cols">
+      <div class="col p1"><h2>Wren · Player 1 (left screen)</h2>
+        <table>
+          <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
+          <tr><td>Turn camera</td><td><kbd>Q</kbd><kbd>E</kbd></td></tr>
+          <tr><td>Jump · glide (in air)</td><td><kbd>Space</kbd></td></tr>
+          <tr><td>Sprint</td><td><kbd>Left Shift</kbd></td></tr>
+          <tr><td>Attack</td><td><kbd>F</kbd></td></tr>
+          <tr><td>Interact · talk · buy</td><td><kbd>R</kbd></td></tr>
+          <tr><td>Eat · drink potion</td><td><kbd>C</kbd></td></tr>
+          <tr><td>Swap weapon · next offer</td><td><kbd>G</kbd></td></tr>
+        </table>
+      </div>
+      <div class="col p2"><h2>Ash · Player 2 (right screen)</h2>
+        <table>
+          <tr><td>Move</td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
+          <tr><td>Turn camera</td><td><kbd>;</kbd><kbd>'</kbd></td></tr>
+          <tr><td>Jump · glide (in air)</td><td><kbd>Enter</kbd></td></tr>
+          <tr><td>Sprint</td><td><kbd>Right Shift</kbd></td></tr>
+          <tr><td>Attack</td><td><kbd>/</kbd></td></tr>
+          <tr><td>Interact · talk · buy</td><td><kbd>.</kbd></td></tr>
+          <tr><td>Eat · drink potion</td><td><kbd>,</kbd></td></tr>
+          <tr><td>Swap weapon · next offer</td><td><kbd>M</kbd></td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick moves, right stick turns the camera, A jumps or glides, X attacks, B interacts, Y eats, RB swaps weapon, LB sprints.</p>
+    <ul class="tips">
+      <li>Six villages dot the isle. People marked <b style="color:#ffd166">!</b> have quests; <b style="color:#7dffb0">?</b> means you can hand one in. Quests are shared, and you both get the rewards.</li>
+      <li>Traders (🪙) sell potions and weapons, brew bogroot into potions, and upgrade your weapon with ore, frost crystals and emberstone.</li>
+      <li>Six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks and the Cinder Wastes. Each has its own monsters and a boss marked ☠.</li>
+      <li>Stand on <b>both</b> stone plates at once to light a lantern. Each gives you a heart and more stamina.</li>
+      <li>Open chests for coins, potions, materials and weapons. Bosses drop legendary weapons.</li>
+      <li>Light campfires with 3 🪵 and 1 🪨. At a lit fire, press swap to pick a destination, then hold interact and press swap to travel there.</li>
+      <li>Climb cliffs by walking into them. Jump, then jump again in mid-air to glide. Stamina tonics ⚡ kick in automatically when you run out.</li>
+      <li>Bats and Bone Archers come out at night. Stay off the lava in the Cinder Wastes!</li>
+      <li>If one of you falls, the other can stand close and hold interact to revive them. Esc opens the world map.</li>
+    </ul>
+    <div class="row"><button id="startBtn">Start adventure</button><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map</span></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="victory">
+  <div class="card">
+    <h1>The isle is bright again</h1>
+    <p class="tagline">All eight lanterns are burning. Wren and Ash did it together.</p>
+    <p id="vstats" class="hint"></p>
+    <button id="keepBtn">Keep exploring</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+window.THREE=THREE;
+const files=['core','world','items','monsters','quests','player','hud','main'];
+for(const f of files){
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=res;s.onerror=()=>rej(new Error('failed to load '+f));document.body.appendChild(s);});
+}
+</script>
+</body>
+</html>
