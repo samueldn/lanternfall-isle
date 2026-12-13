@@ -83,6 +83,9 @@
   .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
   button{font:inherit;font-size:18px;font-weight:700;color:#2a1800;background:linear-gradient(#ffd98a,#f0a640);border:0;border-radius:12px;padding:12px 26px;cursor:pointer;box-shadow:0 4px 0 #a8621d}
   button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8621d}
+  button.btn2{font-size:14px;color:var(--ink);background:linear-gradient(#2c3a5c,#1f2942);border:1px solid rgba(159,246,255,.35);padding:10px 16px;box-shadow:0 3px 0 #111829}
+  button.btn2:active{transform:translateY(2px);box-shadow:0 1px 0 #111829}
+  #padStatus{font-size:13px;color:#9ff6ff;font-weight:600}
   .hint{color:var(--muted);font-size:14px}
   #mapwrap{display:none;gap:18px;margin:0 0 16px;align-items:flex-start;flex-wrap:wrap}
   #worldmap{width:440px;height:440px;border-radius:12px;border:1px solid var(--line);background:#1d5a86;max-width:100%}
@@ -137,7 +140,7 @@
         </table>
       </div>
     </div>
-    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick moves, right stick turns camera, A jumps/glides, X attacks/casts, <b>RT uses Arcane Nova / Mending Breeze</b>, B interacts, Y eats, RB swaps gear, LB sprints.</p>
+    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick or D-pad moves, right stick turns camera, A/B jumps, X/Y attacks/casts, <b>RT/ZR uses Arcane Nova / Mending Breeze</b>, B/A interacts, Y/X eats, RB/R swaps gear, LB/L sprints. <b>Switch Pro on Windows Chrome/Edge:</b> click <b>Connect Switch Pro</b> below to wake both analog sticks!</p>
     <ul class="tips">
       <li><b>💛 Kindred Bond:</b> Stay near your sibling for +40% faster ability recharge, quicker stamina recovery, and bonus <b>Bond Strike</b> damage when you alternate hits on the same foe!</li>
       <li><b>Ash's Mending Breeze (<kbd>N</kbd>):</b> Heals Ash &amp; Wren, restores stamina, sends a homing healing wisp to Wren from afar, and helps revive her if she falls.</li>
@@ -146,7 +149,7 @@
       <li>Six villages &amp; six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks, and Cinder Wastes — each with its own boss (☠).</li>
       <li>Light campfires with 3 🪵 and 1 🪨. At a lit fire, press swap to pick a destination, then hold interact + swap to travel together. Esc opens the map &amp; memory journal.</li>
     </ul>
-    <div class="row"><button id="startBtn">Start adventure</button><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map &amp; journal</span></div>
+    <div class="row"><button id="startBtn">Start adventure</button><button id="switchBtn" class="btn2">🎮 Connect Switch Pro</button><span id="padStatus"></span><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map &amp; journal</span></div>
   </div>
 </div>
 

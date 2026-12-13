@@ -51,6 +51,7 @@ function showVictory(){victoryShown=true;paused=true;const mins=Math.round(playT
   victoryEl.classList.remove('hidden');}
 document.getElementById('startBtn').onclick=()=>{if(!started)startGame();else togglePause();};
 document.getElementById('keepBtn').onclick=()=>{victoryEl.classList.add('hidden');paused=false;victoryShown=false;};
+{const sb=document.getElementById('switchBtn');if(sb){if(!navigator.hid)sb.style.display='none';sb.onclick=()=>connectSwitchPro();}}
 
 // ------------------------------------------------------------ culling of small props
 let cullT=0;

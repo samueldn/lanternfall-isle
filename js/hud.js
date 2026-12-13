@@ -116,5 +116,5 @@ function updateHUD(p,dt=0.016){
   h.downed.style.display=p.downed?'flex':'none';
   if(p.downed)setText(h,'dn',h.downed,o.downed?'You both fell…':`You're down!<br>${o.name} can revive you by standing close and holding interact.`,true);
   const L=KB[p.idx].L,abShort=p.role==='mage'?'Nova':'Heal';
-  setText(h,'keys',h.keys,p.usingPad?`A jump · X ${p.role==='mage'?'cast':'attack'} · RT ${abShort} · B use · Y eat · RB swap`:`${L.jump} jump · ${L.attack} ${p.role==='mage'?'cast':'attack'} · ${L.ability} ${abShort} · ${L.interact} use · ${L.eat} eat · ${L.swap} swap · Esc map`);
+  setText(h,'keys',h.keys,p.usingPad?`${keyLabel(p,'jump')} jump · ${keyLabel(p,'attack')} ${p.role==='mage'?'cast':'attack'} · ${keyLabel(p,'ability')} ${abShort} · ${keyLabel(p,'interact')} use · ${keyLabel(p,'eat')} eat · ${keyLabel(p,'swap')} swap`:`${L.jump} jump · ${L.attack} ${p.role==='mage'?'cast':'attack'} · ${L.ability} ${abShort} · ${L.interact} use · ${L.eat} eat · ${L.swap} swap · Esc map`);
 }

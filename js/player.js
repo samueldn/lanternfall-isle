@@ -285,9 +285,10 @@ players.forEach(equip);
   const t=lanterns.reduce((b,l)=>Math.hypot(l.x,l.z)<Math.hypot(b.x,b.z)?l:b,lanterns[0]);
   for(const p of players){p.camYaw=Math.atan2(-(t.x-p.pos.x),-(t.z-p.pos.z));p.facing=p.camYaw+Math.PI;}
 }
-const keyLabel=(p,a)=>p.usingPad?PADL[a]:KB[p.idx].L[a];
+const PADL_NIN={jump:'B',attack:'Y',interact:'A',eat:'X',swap:'R',ability:'ZR'};
+const keyLabel=(p,a)=>p.usingPad?(p.padNintendo?PADL_NIN[a]:PADL[a]):KB[p.idx].L[a];
 
-// ------------------------------------------------------------ input
+// ------------------------------------------------------------ input & WebHID Switch Pro driver
 const keys=new Set();
 const gameCodes=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash','Quote','Semicolon','Period','Comma','Enter','Tab']);
 let started=false,paused=false,victoryShown=false;
@@ -300,14 +301,150 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
-const prevBtn=[{},{}];let padFor=[null,null],prevStart=false;
+
+// Native WebHID driver for Nintendo Switch Pro Controllers (wakes 0x30 60Hz dual analog sticks on Windows Chrome/Edge)
+const hidPads=[];
+const HAT_DIRS=[[0,1],[0.707,0.707],[1,0],[0.707,-0.707],[0,-1],[-0.707,-0.707],[-1,0],[-0.707,0.707]];
+function hidOutLen(dev,reportId,fallback){
+  for(const col of (dev.collections||[])){
+    for(const r of (col.outputReports||[])){
+      if(r.reportId===reportId){
+        const bits=(r.items||[]).reduce((s,it)=>s+(it.reportSize||0)*(it.reportCount||0),0);
+        if(bits>0)return Math.ceil(bits/8);
+      }
+    }
+  }
+  return fallback;
+}
+function hasOutReport(dev,reportId){
+  return (dev.collections||[]).some(c=>(c.outputReports||[]).some(r=>r.reportId===reportId));
+}
+async function sendSwitchSubcmd(hp,subcmd,args=[]){
+  const len=Math.max(12,hidOutLen(hp.dev,0x01,48));
+  const buf=new Uint8Array(len);
+  buf[0]=(hp.pkt++)&0x0f;
+  // neutral HD rumble data
+  buf[1]=0x00;buf[2]=0x01;buf[3]=0x40;buf[4]=0x40;
+  buf[5]=0x00;buf[6]=0x01;buf[7]=0x40;buf[8]=0x40;
+  buf[9]=subcmd;
+  for(let i=0;i<args.length&&10+i<len;i++)buf[10+i]=args[i];
+  try{await hp.dev.sendReport(0x01,buf);}catch(e){}
+}
+function parseSwitchProReport(hp,reportId,d){
+  const bt=hp.buttons;
+  const setB=(i,v)=>{bt[i].pressed=!!v;bt[i].value=v?1:0;};
+  if((reportId===0x30||reportId===0x21||reportId===0x31)&&d.byteLength>=11){
+    hp.gotFull=true;
+    const bR=d.getUint8(2),bS=d.getUint8(3),bL=d.getUint8(4);
+    setB(0,bR&0x04); // B (South -> jump)
+    setB(1,bR&0x08); // A (East -> interact)
+    setB(2,bR&0x01); // Y (West -> attack)
+    setB(3,bR&0x02); // X (North -> eat)
+    setB(4,bL&0x40); // L (sprint)
+    setB(5,bR&0x40); // R (swap)
+    setB(6,bL&0x80); // ZL (sprint)
+    setB(7,bR&0x80); // ZR (ability)
+    setB(8,bS&0x01); // Minus
+    setB(9,bS&0x02); // Plus (pause/map)
+    setB(10,bS&0x08); // L3 (sprint)
+    setB(11,bS&0x04); // R3
+    setB(12,bL&0x02); // D-Up
+    setB(13,bL&0x01); // D-Down
+    setB(14,bL&0x08); // D-Left
+    setB(15,bL&0x04); // D-Right
+    const lx=d.getUint8(5)|((d.getUint8(6)&0x0f)<<8);
+    const ly=(d.getUint8(6)>>4)|(d.getUint8(7)<<4);
+    const rx=d.getUint8(8)|((d.getUint8(9)&0x0f)<<8);
+    const ry=(d.getUint8(9)>>4)|(d.getUint8(10)<<4);
+    // Auto-calibrate rest center on initial packets, then dynamically track physical stick range
+    if(hp.calN<8){
+      if(lx>1100&&lx<3000&&ly>1100&&ly<3000){hp.calSum[0]+=lx;hp.calSum[1]+=ly;hp.calSum[2]+=rx;hp.calSum[3]+=ry;hp.calN++;
+        hp.cal[0]=hp.calSum[0]/hp.calN;hp.cal[1]=hp.calSum[1]/hp.calN;hp.cal[2]=hp.calSum[2]/hp.calN;hp.cal[3]=hp.calSum[3]/hp.calN;}
+    }
+    const raw=[lx-hp.cal[0],ly-hp.cal[1],rx-hp.cal[2],ry-hp.cal[3]];
+    for(let k=0;k<4;k++){if(Math.abs(raw[k])>hp.span[k]&&Math.abs(raw[k])<2100)hp.span[k]=Math.abs(raw[k]);}
+    hp.axes[0]=clamp(raw[0]/hp.span[0],-1,1);
+    hp.axes[1]=clamp(-raw[1]/hp.span[1],-1,1); // invert Y to match W3C Gamepad API (-1 = up)
+    hp.axes[2]=clamp(raw[2]/hp.span[2],-1,1);
+    hp.axes[3]=clamp(-raw[3]/hp.span[3],-1,1);
+  } else if(reportId===0x3f&&d.byteLength>=11){
+    const b0=d.getUint8(0),b1=d.getUint8(1),hat=d.getUint8(2);
+    setB(0,b0&0x01);setB(1,b0&0x02);setB(2,b0&0x04);setB(3,b0&0x08);
+    setB(4,b0&0x10);setB(5,b0&0x20);setB(6,b0&0x40);setB(7,b0&0x80);
+    setB(8,b1&0x01);setB(9,b1&0x02);setB(10,b1&0x04);setB(11,b1&0x08);
+    const hd=hat<8?HAT_DIRS[hat]:[0,0];
+    setB(12,hd[1]>0.3);setB(13,hd[1]<-0.3);setB(14,hd[0]<-0.3);setB(15,hd[0]>0.3);
+    const lx=(d.getUint16(3,true)-32768)/32768,ly=(d.getUint16(5,true)-32768)/32768;
+    const rx=(d.getUint16(7,true)-32768)/32768,ry=(d.getUint16(9,true)-32768)/32768;
+    if(Math.abs(lx)<1.01&&Math.abs(ly)<1.01){hp.axes[0]=lx;hp.axes[1]=ly;hp.axes[2]=rx;hp.axes[3]=ry;}
+  }
+}
+async function attachSwitchPro(dev){
+  if(hidPads.some(h=>h.dev===dev))return;
+  if(!dev.opened){try{await dev.open();}catch(e){return;}}
+  const hp={dev,id:(dev.productName||'Switch Pro Controller')+' (WebHID)',mapping:'standard',connected:true,nintendo:true,
+    axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0})),
+    pkt:0,gotFull:false,calN:0,calSum:[0,0,0,0],cal:[2048,2048,2048,2048],span:[1250,1250,1250,1250]};
+  hidPads.push(hp);
+  dev.addEventListener('inputreport',ev=>parseSwitchProReport(hp,ev.reportId,ev.data));
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // USB-C handshake if report 0x80 is present
+  if(hasOutReport(dev,0x80)){
+    const ulen=hidOutLen(dev,0x80,1);
+    const sendU=async cmd=>{const b=new Uint8Array(ulen);b[0]=cmd;try{await dev.sendReport(0x80,b);}catch(e){}};
+    await sendU(0x02);await wait(50);await sendU(0x04);await wait(50);
+  }
+  // Switch to 0x30 Standard Full Mode (wakes both 12-bit analog sticks @ 60Hz) and light Player LED
+  await sendSwitchSubcmd(hp,0x03,[0x30]);await wait(60);
+  const led=hidPads.length===1?0x01:hidPads.length===2?0x03:0x07;
+  await sendSwitchSubcmd(hp,0x30,[led]);
+  setTimeout(()=>{if(!hp.gotFull&&hp.dev.opened)sendSwitchSubcmd(hp,0x03,[0x30]);},450);
+  updatePadStatus();
+}
+async function connectSwitchPro(){
+  if(!navigator.hid){updatePadStatus('WebHID needs Chrome or Edge on desktop.');return;}
+  try{
+    const devs=await navigator.hid.requestDevice({filters:[{vendorId:0x057e,productId:0x2009},{vendorId:0x057e},{usagePage:0x01,usage:0x05}]});
+    for(const d of devs)await attachSwitchPro(d);
+    updatePadStatus();
+  }catch(e){updatePadStatus();}
+}
+if(navigator.hid){
+  navigator.hid.getDevices().then(devs=>{for(const d of devs)if(d.vendorId===0x057e)attachSwitchPro(d);}).catch(()=>{});
+  navigator.hid.addEventListener('disconnect',ev=>{
+    const idx=hidPads.findIndex(h=>h.dev===ev.device);
+    if(idx>=0){hidPads.splice(idx,1);updatePadStatus();}
+  });
+}
+
+const prevBtn=[{},{}];let padFor=[null,null],prevStart=false,lastPadSig='';
+function isNintendoPad(p){return !!(p&&(p.nintendo||/057e|nintendo|pro controller/i.test(p.id||'')));}
+function updatePadStatus(note){
+  const el=document.getElementById('padStatus');if(!el)return;
+  if(note){el.textContent=note;return;}
+  const n0=padFor[0],n1=padFor[1];
+  if(n0&&n1)el.textContent=`Connected: P1 Wren (${n0.nintendo?'Switch Pro':'Gamepad'}) · P2 Ash (${n1.nintendo?'Switch Pro':'Gamepad'})`;
+  else if(n1)el.textContent=`Connected: P2 Ash (${n1.nintendo?'Switch Pro':'Gamepad'}) · P1 Wren on keyboard`;
+  else if(n0)el.textContent=`Connected: P1 Wren (${n0.nintendo?'Switch Pro':'Gamepad'})`;
+  else el.textContent='';
+}
 function pollPads(){
-  const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);
+  const raw=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&(p.buttons&&p.buttons.length>=4)&&!/imu|motion|sensor/i.test(p.id||''));
+  // Skip raw Gamepad API Nintendo entries when WebHID Switch Pro is already active (prevents duplicate slots)
+  const gp=hidPads.length?raw.filter(p=>!/057e|nintendo|pro controller|wireless gamepad/i.test(p.id||'')):raw;
+  const pads=[...hidPads,...gp];
   padFor=pads.length>=2?[pads[0],pads[1]]:pads.length===1?[null,pads[0]]:[null,null];
+  const sig=`${padFor[0]?padFor[0].id:''}|${padFor[1]?padFor[1].id:''}`;
+  if(sig!==lastPadSig){lastPadSig=sig;updatePadStatus();}
   const st=pads.some(p=>p.buttons[9]&&p.buttons[9].pressed),a=pads.some(p=>p.buttons[0]&&p.buttons[0].pressed);
   if(!started&&a)startGame();
   if(st&&!prevStart&&started&&!victoryShown)togglePause();
   prevStart=st;
+}
+function decodeHatAxis(v){
+  if(typeof v!=='number'||isNaN(v)||v<-1.08||v>1.08)return null;
+  const idx=Math.round((v+1)*3.5);
+  return idx>=0&&idx<8?HAT_DIRS[idx]:null;
 }
 function readInput(i){
   const k=KB[i],has=c=>keys.has(c);
@@ -316,12 +453,24 @@ function readInput(i){
   const kb=mx||my||cam||jump||sprint||attack||interact||eat||swap||ability;let pu=false;
   const pad=padFor[i];
   if(pad){
-    const ax=pad.axes,dz=v=>Math.abs(v||0)<0.18?0:v,b=n=>!!(pad.buttons[n]&&pad.buttons[n].pressed);
-    const lx=dz(ax[0]),ly=dz(ax[1]),rx=dz(ax[2]),ry=dz(ax[3]);
-    if(lx||ly){mx+=lx;my-=ly;pu=true;} if(rx){cam-=rx;pu=true;} if(ry){camV+=ry;pu=true;}
+    const ax=pad.axes||[],b=n=>!!(pad.buttons[n]&&pad.buttons[n].pressed);
+    const dz=(x,y,d=0.14)=>{const m=Math.hypot(x||0,y||0);if(m<d)return [0,0];const s=Math.min(1,(m-d)/(1-d))/m;return [(x||0)*s,(y||0)*s];};
+    const [lx,ly]=dz(ax[0],ax[1],0.14);
+    const [rx,ry]=dz(ax[2],pad.mapping!=='standard'&&ax.length>=6&&Math.abs(ax[3]||0)<0.05?ax[5]:ax[3],0.14);
+    if(lx||ly){mx+=lx;my-=ly;pu=true;}
+    if(rx){cam-=rx;pu=true;} if(ry){camV+=ry;pu=true;}
+    // D-pad movement (standard buttons 12..15)
+    const dpx=(b(15)?1:0)-(b(14)?1:0),dpy=(b(12)?1:0)-(b(13)?1:0);
+    if(dpx||dpy){mx+=dpx;my+=dpy;pu=true;}
+    // Non-standard DirectInput hat-switch fallback (e.g. Windows Switch Pro Axis 4 or Axis 9)
+    if(pad.mapping!=='standard'&&!lx&&!ly&&!dpx&&!dpy){
+      const hat=decodeHatAxis(ax[4])||decodeHatAxis(ax[9]);
+      if(hat){mx+=hat[0];my+=hat[1];pu=true;}
+    }
     if(b(0)){jump=true;pu=true;} if(b(2)){attack=true;pu=true;} if(b(1)){interact=true;pu=true;} if(b(3)){eat=true;pu=true;}
     if(b(5)){swap=true;pu=true;} if(b(7)){ability=true;pu=true;}
     if(b(4)||b(6)||b(10)){sprint=true;pu=true;}
+    if(pu)players[i].padNintendo=isNintendoPad(pad);
   }
   const pv=prevBtn[i];
   const inp={mx:clamp(mx,-1,1),my:clamp(my,-1,1),cam:clamp(cam,-1,1),camV,sprint,jumpHeld:jump,interactHeld:interact,attackHeld:attack,
