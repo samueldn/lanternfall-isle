@@ -742,9 +742,9 @@ function updatePlayer(p,inp,dt){
     if(p.glide&&!canStam)p.glide=false;
     if(p.glide){
       state='glide';drain=p.role==='mage'?5.2:7;
-      const tx=mag>0.1?D.x:Math.sin(p.facing),tz=mag>0.1?D.z:Math.cos(p.facing),gs=(p.role==='mage'?11.2:10.5)*Math.max(mag,0.55),k=1-Math.exp(-2.5*dt);
+      const tx=mag>0.1?D.x:Math.sin(p.facing),tz=mag>0.1?D.z:Math.cos(p.facing),gs=(p.role==='mage'?17.5:16.0)*Math.max(mag,0.68),k=1-Math.exp(-4.2*dt);
       p.vel.x=lerp(p.vel.x,tx*gs,k);p.vel.z=lerp(p.vel.z,tz*gs,k);
-      if(p.vel.y<-2.4)p.vel.y=lerp(p.vel.y,-2.4,1-Math.exp(-7*dt));
+      if(p.vel.y<-2.2)p.vel.y=lerp(p.vel.y,-2.2,1-Math.exp(-7*dt));
     } else {
       state='air';const sp=7.5,k=1-Math.exp(-3*dt);
       if(mag>0.05){p.vel.x=lerp(p.vel.x,D.x*sp*mag,k);p.vel.z=lerp(p.vel.z,D.z*sp*mag,k);}
