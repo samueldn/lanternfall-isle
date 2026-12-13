@@ -333,6 +333,7 @@ async function sendSwitchSubcmd(hp,subcmd,args=[]){
 function parseSwitchProReport(hp,reportId,d){
   const bt=hp.buttons;
   const setB=(i,v)=>{bt[i].pressed=!!v;bt[i].value=v?1:0;};
+  hp.lastRid=reportId;
   if((reportId===0x30||reportId===0x21||reportId===0x31)&&d.byteLength>=11){
     hp.gotFull=true;
     const bR=d.getUint8(2),bS=d.getUint8(3),bL=d.getUint8(4);
@@ -356,17 +357,31 @@ function parseSwitchProReport(hp,reportId,d){
     const ly=(d.getUint8(6)>>4)|(d.getUint8(7)<<4);
     const rx=d.getUint8(8)|((d.getUint8(9)&0x0f)<<8);
     const ry=(d.getUint8(9)>>4)|(d.getUint8(10)<<4);
-    // Auto-calibrate rest center on initial packets, then dynamically track physical stick range
-    if(hp.calN<8){
-      if(lx>1100&&lx<3000&&ly>1100&&ly<3000){hp.calSum[0]+=lx;hp.calSum[1]+=ly;hp.calSum[2]+=rx;hp.calSum[3]+=ry;hp.calN++;
-        hp.cal[0]=hp.calSum[0]/hp.calN;hp.cal[1]=hp.calSum[1]/hp.calN;hp.cal[2]=hp.calSum[2]/hp.calN;hp.cal[3]=hp.calSum[3]/hp.calN;}
+    // Ignore bogus all-zero / all-max frames
+    const validL=lx>100&&lx<3995&&ly>100&&ly<3995;
+    const validR=rx>100&&rx<3995&&ry>100&&ry<3995;
+    if(hp.calN<6){
+      if(validL&&validR){
+        hp.calSum[0]+=lx;hp.calSum[1]+=ly;hp.calSum[2]+=rx;hp.calSum[3]+=ry;hp.calN++;
+        hp.cal[0]=hp.calSum[0]/hp.calN;hp.cal[1]=hp.calSum[1]/hp.calN;hp.cal[2]=hp.calSum[2]/hp.calN;hp.cal[3]=hp.calSum[3]/hp.calN;
+      }
+      hp.axes[0]=0;hp.axes[1]=0;hp.axes[2]=0;hp.axes[3]=0;
+      return;
     }
-    const raw=[lx-hp.cal[0],ly-hp.cal[1],rx-hp.cal[2],ry-hp.cal[3]];
-    for(let k=0;k<4;k++){if(Math.abs(raw[k])>hp.span[k]&&Math.abs(raw[k])<2100)hp.span[k]=Math.abs(raw[k]);}
-    hp.axes[0]=clamp(raw[0]/hp.span[0],-1,1);
-    hp.axes[1]=clamp(-raw[1]/hp.span[1],-1,1); // invert Y to match W3C Gamepad API (-1 = up)
-    hp.axes[2]=clamp(raw[2]/hp.span[2],-1,1);
-    hp.axes[3]=clamp(-raw[3]/hp.span[3],-1,1);
+    if(validL){
+      const dx=lx-hp.cal[0],dy=ly-hp.cal[1];
+      if(Math.abs(dx)>hp.span[0]&&Math.abs(dx)<2050)hp.span[0]=Math.abs(dx);
+      if(Math.abs(dy)>hp.span[1]&&Math.abs(dy)<2050)hp.span[1]=Math.abs(dy);
+      hp.axes[0]=clamp(dx/hp.span[0],-1,1);
+      hp.axes[1]=clamp(-dy/hp.span[1],-1,1); // invert Y to match W3C Gamepad API (-1 = up)
+    } else {hp.axes[0]=0;hp.axes[1]=0;}
+    if(validR){
+      const dx=rx-hp.cal[2],dy=ry-hp.cal[3];
+      if(Math.abs(dx)>hp.span[2]&&Math.abs(dx)<2050)hp.span[2]=Math.abs(dx);
+      if(Math.abs(dy)>hp.span[3]&&Math.abs(dy)<2050)hp.span[3]=Math.abs(dy);
+      hp.axes[2]=clamp(dx/hp.span[2],-1,1);
+      hp.axes[3]=clamp(-dy/hp.span[3],-1,1);
+    } else {hp.axes[2]=0;hp.axes[3]=0;}
   } else if(reportId===0x3f&&d.byteLength>=11){
     const b0=d.getUint8(0),b1=d.getUint8(1),hat=d.getUint8(2);
     setB(0,b0&0x01);setB(1,b0&0x02);setB(2,b0&0x04);setB(3,b0&0x08);
@@ -374,9 +389,17 @@ function parseSwitchProReport(hp,reportId,d){
     setB(8,b1&0x01);setB(9,b1&0x02);setB(10,b1&0x04);setB(11,b1&0x08);
     const hd=hat<8?HAT_DIRS[hat]:[0,0];
     setB(12,hd[1]>0.3);setB(13,hd[1]<-0.3);setB(14,hd[0]<-0.3);setB(15,hd[0]>0.3);
-    const lx=(d.getUint16(3,true)-32768)/32768,ly=(d.getUint16(5,true)-32768)/32768;
-    const rx=(d.getUint16(7,true)-32768)/32768,ry=(d.getUint16(9,true)-32768)/32768;
-    if(Math.abs(lx)<1.01&&Math.abs(ly)<1.01){hp.axes[0]=lx;hp.axes[1]=ly;hp.axes[2]=rx;hp.axes[3]=ry;}
+    // Only trust 0x3f sticks if populated (not 0 / 65535) and auto-calibrated
+    const lxRaw=d.getUint16(3,true),lyRaw=d.getUint16(5,true),rxRaw=d.getUint16(7,true),ryRaw=d.getUint16(9,true);
+    if(lxRaw>1000&&lxRaw<64500&&lyRaw>1000&&lyRaw<64500){
+      if(!hp.cal3f){hp.cal3f=[lxRaw,lyRaw,rxRaw,ryRaw];hp.axes[0]=0;hp.axes[1]=0;hp.axes[2]=0;hp.axes[3]=0;}
+      else{
+        hp.axes[0]=clamp((lxRaw-hp.cal3f[0])/22000,-1,1);
+        hp.axes[1]=clamp((lyRaw-hp.cal3f[1])/22000,-1,1);
+        hp.axes[2]=rxRaw>1000&&rxRaw<64500?clamp((rxRaw-hp.cal3f[2])/22000,-1,1):0;
+        hp.axes[3]=ryRaw>1000&&ryRaw<64500?clamp((ryRaw-hp.cal3f[3])/22000,-1,1):0;
+      }
+    } else {hp.axes[0]=0;hp.axes[1]=0;hp.axes[2]=0;hp.axes[3]=0;}
   }
 }
 async function attachSwitchPro(dev){
@@ -384,7 +407,7 @@ async function attachSwitchPro(dev){
   if(!dev.opened){try{await dev.open();}catch(e){return;}}
   const hp={dev,id:(dev.productName||'Switch Pro Controller')+' (WebHID)',mapping:'standard',connected:true,nintendo:true,
     axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0})),
-    pkt:0,gotFull:false,calN:0,calSum:[0,0,0,0],cal:[2048,2048,2048,2048],span:[1250,1250,1250,1250]};
+    pkt:0,gotFull:false,lastRid:0,calN:0,calSum:[0,0,0,0],cal:[2048,2048,2048,2048],span:[1250,1250,1250,1250]};
   hidPads.push(hp);
   dev.addEventListener('inputreport',ev=>parseSwitchProReport(hp,ev.reportId,ev.data));
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -398,7 +421,7 @@ async function attachSwitchPro(dev){
   await sendSwitchSubcmd(hp,0x03,[0x30]);await wait(60);
   const led=hidPads.length===1?0x01:hidPads.length===2?0x03:0x07;
   await sendSwitchSubcmd(hp,0x30,[led]);
-  setTimeout(()=>{if(!hp.gotFull&&hp.dev.opened)sendSwitchSubcmd(hp,0x03,[0x30]);},450);
+  setTimeout(()=>{if(!hp.gotFull&&hp.dev.opened)sendSwitchSubcmd(hp,0x03,[0x30]);updatePadStatus();},450);
   updatePadStatus();
 }
 async function connectSwitchPro(){
@@ -417,15 +440,22 @@ if(navigator.hid){
   });
 }
 
-const prevBtn=[{},{}];let padFor=[null,null],prevStart=false,lastPadSig='';
+const prevBtn=[{},{}],hatSeen=new Map();
+let padFor=[null,null],prevStart=false,lastPadSig='';
 function isNintendoPad(p){return !!(p&&(p.nintendo||/057e|nintendo|pro controller/i.test(p.id||'')));}
+function padTag(p){
+  if(!p)return '';
+  if(p.dev)return p.gotFull?'Switch Pro ✓':'Switch Pro (waking…)';
+  if(p.mapping!=='standard'&&isNintendoPad(p))return 'Switch Pro (click Connect Switch Pro!)';
+  return isNintendoPad(p)?'Switch Pro':'Gamepad';
+}
 function updatePadStatus(note){
   const el=document.getElementById('padStatus');if(!el)return;
   if(note){el.textContent=note;return;}
   const n0=padFor[0],n1=padFor[1];
-  if(n0&&n1)el.textContent=`Connected: P1 Wren (${n0.nintendo?'Switch Pro':'Gamepad'}) · P2 Ash (${n1.nintendo?'Switch Pro':'Gamepad'})`;
-  else if(n1)el.textContent=`Connected: P2 Ash (${n1.nintendo?'Switch Pro':'Gamepad'}) · P1 Wren on keyboard`;
-  else if(n0)el.textContent=`Connected: P1 Wren (${n0.nintendo?'Switch Pro':'Gamepad'})`;
+  if(n0&&n1)el.textContent=`P1 Wren: ${padTag(n0)} · P2 Ash: ${padTag(n1)}`;
+  else if(n1)el.textContent=`P2 Ash: ${padTag(n1)} · P1 Wren on keyboard`;
+  else if(n0)el.textContent=`P1 Wren: ${padTag(n0)}`;
   else el.textContent='';
 }
 function pollPads(){
@@ -434,17 +464,25 @@ function pollPads(){
   const gp=hidPads.length?raw.filter(p=>!/057e|nintendo|pro controller|wireless gamepad/i.test(p.id||'')):raw;
   const pads=[...hidPads,...gp];
   padFor=pads.length>=2?[pads[0],pads[1]]:pads.length===1?[null,pads[0]]:[null,null];
-  const sig=`${padFor[0]?padFor[0].id:''}|${padFor[1]?padFor[1].id:''}`;
+  const sig=`${padFor[0]?padFor[0].id+!!padFor[0].gotFull:''}|${padFor[1]?padFor[1].id+!!padFor[1].gotFull:''}`;
   if(sig!==lastPadSig){lastPadSig=sig;updatePadStatus();}
   const st=pads.some(p=>p.buttons[9]&&p.buttons[9].pressed),a=pads.some(p=>p.buttons[0]&&p.buttons[0].pressed);
   if(!started&&a)startGame();
   if(st&&!prevStart&&started&&!victoryShown)togglePause();
   prevStart=st;
 }
-function decodeHatAxis(v){
-  if(typeof v!=='number'||isNaN(v)||v<-1.08||v>1.08)return null;
+// Strictly decode Windows Chrome DirectInput POV hat axis: ONLY on an axis observed resting at neutral (>1.2, typically +3.2857),
+// and ONLY when matching one of the 8 exact odd-seventh values (-1, -5/7, -3/7, -1/7, +1/7, +3/7, +5/7, +1) — never 0.0!
+function decodeHatAxis(padKey,axisIdx,v){
+  if(typeof v!=='number'||isNaN(v))return null;
+  const k=padKey+':'+axisIdx;
+  if(v>1.2){hatSeen.set(k,true);return null;}
+  if(!hatSeen.get(k))return null;
+  if(Math.abs(v)<0.05||v<-1.05||v>1.05)return null;
   const idx=Math.round((v+1)*3.5);
-  return idx>=0&&idx<8?HAT_DIRS[idx]:null;
+  if(idx<0||idx>=8)return null;
+  const expected=(-7+2*idx)/7;
+  return Math.abs(v-expected)<0.035?HAT_DIRS[idx]:null;
 }
 function readInput(i){
   const k=KB[i],has=c=>keys.has(c);
@@ -454,17 +492,18 @@ function readInput(i){
   const pad=padFor[i];
   if(pad){
     const ax=pad.axes||[],b=n=>!!(pad.buttons[n]&&pad.buttons[n].pressed);
-    const dz=(x,y,d=0.14)=>{const m=Math.hypot(x||0,y||0);if(m<d)return [0,0];const s=Math.min(1,(m-d)/(1-d))/m;return [(x||0)*s,(y||0)*s];};
-    const [lx,ly]=dz(ax[0],ax[1],0.14);
-    const [rx,ry]=dz(ax[2],pad.mapping!=='standard'&&ax.length>=6&&Math.abs(ax[3]||0)<0.05?ax[5]:ax[3],0.14);
+    const dz=(x,y,d=0.16)=>{const m=Math.hypot(x||0,y||0);if(m<d)return [0,0];const s=Math.min(1,(m-d)/(1-d))/m;return [(x||0)*s,(y||0)*s];};
+    const [lx,ly]=dz(ax[0],ax[1],0.16);
+    const [rx,ry]=dz(ax[2],ax[3],0.16);
     if(lx||ly){mx+=lx;my-=ly;pu=true;}
     if(rx){cam-=rx;pu=true;} if(ry){camV+=ry;pu=true;}
     // D-pad movement (standard buttons 12..15)
     const dpx=(b(15)?1:0)-(b(14)?1:0),dpy=(b(12)?1:0)-(b(13)?1:0);
     if(dpx||dpy){mx+=dpx;my+=dpy;pu=true;}
-    // Non-standard DirectInput hat-switch fallback (e.g. Windows Switch Pro Axis 4 or Axis 9)
+    // Non-standard DirectInput hat-switch fallback (only activates on axes verified resting >1.2 like +3.2857)
     if(pad.mapping!=='standard'&&!lx&&!ly&&!dpx&&!dpy){
-      const hat=decodeHatAxis(ax[4])||decodeHatAxis(ax[9]);
+      const pk=(pad.id||'')+'#'+(pad.index??i);
+      const hat=decodeHatAxis(pk,4,ax[4])||decodeHatAxis(pk,9,ax[9]);
       if(hat){mx+=hat[0];my+=hat[1];pu=true;}
     }
     if(b(0)){jump=true;pu=true;} if(b(2)){attack=true;pu=true;} if(b(1)){interact=true;pu=true;} if(b(3)){eat=true;pu=true;}
