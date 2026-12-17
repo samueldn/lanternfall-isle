@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lanternfall Isle</title>
+<title>Lanternfall Isle · 5 Ages</title>
 <style>
   :root{
     --ink:#f6f1e3; --muted:#b9b4a6; --panel:rgba(14,18,28,.72); --line:rgba(255,255,255,.16);
@@ -39,13 +39,13 @@
   .compass{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
     background:var(--panel);border:1px solid var(--line);padding:5px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
   .arrow{display:inline-block;width:16px;text-align:center;color:var(--cyan);font-size:15px;transition:none}
-  .bossbar{position:absolute;top:46px;left:50%;transform:translateX(-50%);width:46%;text-align:center;display:none}
+  .bossbar{position:absolute;top:46px;left:50%;transform:translateX(-50%);width:48%;text-align:center;display:none}
   .bname{font-family:Georgia,serif;font-size:15px;color:#ffb08a;text-shadow:0 2px 3px #000;margin-bottom:3px}
   .bbar{height:9px;background:rgba(0,0,0,.6);border:1px solid rgba(255,180,120,.5);border-radius:5px;overflow:hidden}
   .bbar i{display:block;height:100%;background:linear-gradient(90deg,#c0302a,#ff8a3a)}
   .mini{position:absolute;top:12px;right:12px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:#123}
-  .lit{position:absolute;top:142px;right:12px;width:150px;text-align:right;font-size:13px;color:var(--gold);text-shadow:0 1px 2px #000}
-  .clock{position:absolute;top:160px;right:12px;width:220px;text-align:right;font-size:12px;color:var(--muted);text-shadow:0 1px 2px #000}
+  .lit{position:absolute;top:142px;right:12px;width:230px;text-align:right;font-size:13px;font-weight:700;color:var(--gold);text-shadow:0 1px 2px #000}
+  .clock{position:absolute;top:161px;right:12px;width:230px;text-align:right;font-size:12px;color:var(--muted);text-shadow:0 1px 2px #000}
   .name{position:absolute;bottom:14px;left:14px;font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
     padding:4px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
   #hud0 .name{color:var(--p1)} #hud1 .name{color:var(--p2)}
@@ -61,39 +61,43 @@
   .vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,0,30,.6));opacity:0}
   .downed{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,0,10,.2) 30%,rgba(90,0,20,.65));display:none;
     align-items:center;justify-content:center;text-align:center;font-size:18px;text-shadow:0 2px 4px #000;padding:0 10%}
-  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5;display:flex;align-items:center;justify-content:center;font-size:22px}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5;display:flex;align-items:center;justify-content:center;font-size:24px;font-family:Georgia,serif;color:#ffe49c;text-align:center;padding:0 24px}
   #loading{position:fixed;inset:0;z-index:20;background:#0b1020;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd98a;font-family:Georgia,serif}
-  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,.5);z-index:10;padding:16px;box-sizing:border-box}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,10,22,.54);z-index:10;padding:16px;box-sizing:border-box}
   .overlay.hidden{display:none}
-  .card{max-width:1000px;width:100%;max-height:94vh;overflow:auto;background:rgba(14,18,30,.93);border:1px solid var(--line);
-    border-radius:18px;padding:24px 28px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-  h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;margin:0;color:#ffd98a;letter-spacing:.01em}
-  .tagline{margin:4px 0 12px;color:var(--muted);font-size:17px}
+  .card{max-width:1020px;width:100%;max-height:94vh;overflow:auto;background:rgba(14,18,30,.94);border:1px solid var(--line);
+    border-radius:18px;padding:22px 26px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:42px;margin:0;color:#ffd98a;letter-spacing:.01em}
+  .tagline{margin:4px 0 10px;color:var(--muted);font-size:16.5px}
   .lore{background:rgba(255,217,138,.07);border:1px solid rgba(255,217,138,.24);border-left:3px solid var(--gold);border-radius:10px;
-    padding:10px 14px;margin:0 0 14px;font-size:13.8px;line-height:1.5;color:#ede5d2}
+    padding:9px 14px;margin:0 0 12px;font-size:13.5px;line-height:1.48;color:#ede5d2}
   .lore b{color:#ffe49c}
+  .stagebar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .sbtn{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;box-shadow:none}
+  .sbtn:hover{background:rgba(255,217,138,.14);border-color:rgba(255,217,138,.45)}
+  .sbtn.active{color:#2a1800;background:linear-gradient(#ffd98a,#f0a640);border-color:#ffd98a;box-shadow:0 2px 10px rgba(255,209,102,.32)}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
   .col h2{margin:0 0 4px;font-size:17px} .col.p1 h2{color:var(--p1)} .col.p2 h2{color:var(--p2)}
   .rolebio{margin:0 0 8px;font-size:12.5px;color:#cfc9ba;line-height:1.4}
   table{border-collapse:collapse;font-size:14px;width:100%} td{padding:2px 0;vertical-align:top} td:first-child{color:var(--muted);width:52%}
   kbd{display:inline-block;background:#26304a;border:1px solid #3c4a6e;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-family:inherit;font-size:12.5px;margin-right:2px}
-  .tips{columns:2;font-size:13.5px;color:#ddd6c4;margin:14px 0 8px;padding-left:18px} .tips li{margin-bottom:4px;break-inside:avoid}
-  .pad{font-size:13px;color:var(--muted);margin:8px 0 14px}
+  .tips{columns:2;font-size:13.2px;color:#ddd6c4;margin:12px 0 8px;padding-left:18px} .tips li{margin-bottom:4px;break-inside:avoid}
+  .pad{font-size:13px;color:var(--muted);margin:8px 0 12px}
   .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  button{font:inherit;font-size:18px;font-weight:700;color:#2a1800;background:linear-gradient(#ffd98a,#f0a640);border:0;border-radius:12px;padding:12px 26px;cursor:pointer;box-shadow:0 4px 0 #a8621d}
+  button{font:inherit;font-size:17px;font-weight:700;color:#2a1800;background:linear-gradient(#ffd98a,#f0a640);border:0;border-radius:12px;padding:11px 24px;cursor:pointer;box-shadow:0 4px 0 #a8621d}
   button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8621d}
   button.btn2{font-size:14px;color:var(--ink);background:linear-gradient(#2c3a5c,#1f2942);border:1px solid rgba(159,246,255,.35);padding:10px 16px;box-shadow:0 3px 0 #111829}
   button.btn2:active{transform:translateY(2px);box-shadow:0 1px 0 #111829}
   #padStatus{font-size:13px;color:#9ff6ff;font-weight:600}
   .hint{color:var(--muted);font-size:14px}
-  #mapwrap{display:none;gap:18px;margin:0 0 16px;align-items:flex-start;flex-wrap:wrap}
-  #worldmap{width:440px;height:440px;border-radius:12px;border:1px solid var(--line);background:#1d5a86;max-width:100%}
-  #questlog{flex:1;min-width:260px;font-size:13.5px;max-height:440px;overflow:auto}
-  #questlog h3{margin:0 0 6px;font-size:16px;color:#ffd98a} #questlog .ql{margin-bottom:8px} #questlog span{color:var(--gold)} #questlog small{color:var(--muted)}
-  #victory .card{text-align:center;max-width:580px}
-  #victory h1{font-size:38px}
-  @media (max-width:700px){ .cols{grid-template-columns:1fr} .tips{columns:1} h1{font-size:34px} }
+  #mapwrap{display:none;gap:18px;margin:0 0 14px;align-items:flex-start;flex-wrap:wrap}
+  #worldmap{width:430px;height:430px;border-radius:12px;border:1px solid var(--line);background:#143a5c;max-width:100%}
+  #questlog{flex:1;min-width:260px;font-size:13.5px;max-height:430px;overflow:auto}
+  #questlog h3{margin:0 0 6px;font-size:15.5px;color:#ffd98a} #questlog .ql{margin-bottom:8px} #questlog span{color:var(--gold)} #questlog small{color:var(--muted)}
+  #victory .card,#stageclear .card{text-align:center;max-width:620px}
+  #victory h1,#stageclear h1{font-size:36px}
+  @media (max-width:700px){ .cols{grid-template-columns:1fr} .tips{columns:1} h1{font-size:32px} }
 </style>
 </head>
 <body>
@@ -102,61 +106,72 @@
 <div class="hud" id="hud0"></div>
 <div class="hud" id="hud1"></div>
 <div id="fade"></div>
-<div id="loading">Raising the isle from the sea…</div>
+<div id="loading">Raising the five ages of Lanternfall Isle…</div>
 
 <div class="overlay" id="title">
   <div class="card">
-    <h1>Lanternfall Isle</h1>
-    <p class="tagline">A brother and sister. Eight darkened lanterns. A promise never to walk in the dark alone.</p>
-    <p class="lore">Ten winters ago, the eight great lanterns failed in a single storm — and the last Lanternkeepers vanished trying to hold the flame. They left their children a split <b>Kindred Charm</b> and one vow: <i>“Never let the other walk in the dark.”</i> Now <b>Wren</b> carries her mother's starlight magic as a <b>Mage</b>, while her brother <b>Ash</b> scouts the wilds as a <b>Ranger</b> with gentle mending magic to watch over her.</p>
-    <div id="mapwrap"><canvas id="worldmap" width="440" height="440"></canvas><div id="questlog"></div></div>
+    <h1>Lanternfall Isle · 5 Ages</h1>
+    <p class="tagline">A brother and sister across five eras of history — Caveman, Ancient, Medieval, Modern, and Future.</p>
+    <p class="lore">A temporal rift shattered Lanternfall Isle across five ages. Armed with their split <b>Kindred Charm</b>, <b>Wren (Sister · Mage)</b> and <b>Ash (Brother · Ranger)</b> must relight all <b>3 Beacons</b> in each age, conquer its <b>Stage Challenge</b>, defeat its <b>Stage Boss</b>, and step through the <b>Time Portal</b> into the next era!</p>
+    <div id="stageBar" class="stagebar"></div>
+    <div id="mapwrap"><canvas id="worldmap" width="430" height="430"></canvas><div id="questlog"></div></div>
     <div class="cols">
       <div class="col p1"><h2>Wren · Sister · Mage (left screen)</h2>
-        <p class="rolebio">Carries arcane &amp; elemental staves. Glides farther on starlight currents and unleashes <b>✦ Arcane Nova</b> to blast, chill &amp; mark foes.</p>
+        <p class="rolebio">Wields era-evolving upright staves — from Shaman Totems &amp; Ankh Staves to Tesla Coils &amp; Plasma Scepters — plus <b>✦ Arcane Nova</b>.</p>
         <table>
-          <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
+          <tr><td>Move / steer vehicle</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr>
           <tr><td>Turn camera</td><td><kbd>Q</kbd><kbd>E</kbd></td></tr>
-          <tr><td>Jump · starlight glide</td><td><kbd>Space</kbd></td></tr>
-          <tr><td>Sprint</td><td><kbd>Left Shift</kbd></td></tr>
-          <tr><td>Cast spell</td><td><kbd>F</kbd></td></tr>
+          <tr><td>Jump · glide · fly hovercar</td><td><kbd>Space</kbd></td></tr>
+          <tr><td>Sprint / boost</td><td><kbd>Left Shift</kbd></td></tr>
+          <tr><td>Cast era spell</td><td><kbd>F</kbd></td></tr>
           <tr><td><b>✦ Arcane Nova</b></td><td><kbd>V</kbd></td></tr>
-          <tr><td>Interact · talk · buy</td><td><kbd>R</kbd></td></tr>
+          <tr><td>Interact · mount · drive · buy</td><td><kbd>R</kbd></td></tr>
           <tr><td>Eat · drink potion</td><td><kbd>C</kbd></td></tr>
           <tr><td>Swap staff · next offer</td><td><kbd>G</kbd></td></tr>
         </table>
       </div>
       <div class="col p2"><h2>Ash · Brother · Ranger (right screen)</h2>
-        <p class="rolebio">Wields swords, bows, axes &amp; spears (swapping between sword &amp; bow on his back). Sprints faster and casts <b>🌿 Mending Breeze</b> to heal himself &amp; Wren.</p>
+        <p class="rolebio">Wields era-evolving weapons — Clubs &amp; Stones → Bronze Bows → Crossbows &amp; Swords → Guns &amp; RPGs → Plasma Blades &amp; Railguns — plus <b>🌿 Mending Breeze</b>.</p>
         <table>
-          <tr><td>Move</td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
+          <tr><td>Move / steer vehicle</td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
           <tr><td>Turn camera</td><td><kbd>;</kbd><kbd>'</kbd></td></tr>
-          <tr><td>Jump · glide (in air)</td><td><kbd>Enter</kbd></td></tr>
-          <tr><td>Fleetfoot sprint</td><td><kbd>Right Shift</kbd></td></tr>
-          <tr><td>Slash · shoot bow</td><td><kbd>/</kbd></td></tr>
+          <tr><td>Jump · glide · fly hovercar</td><td><kbd>Enter</kbd></td></tr>
+          <tr><td>Fleetfoot sprint / boost</td><td><kbd>Right Shift</kbd></td></tr>
+          <tr><td>Attack · shoot</td><td><kbd>/</kbd></td></tr>
           <tr><td><b>🌿 Mending Breeze</b></td><td><kbd>N</kbd></td></tr>
-          <tr><td>Interact · talk · buy</td><td><kbd>.</kbd></td></tr>
+          <tr><td>Interact · mount · drive · buy</td><td><kbd>.</kbd></td></tr>
           <tr><td>Eat · drink potion</td><td><kbd>,</kbd></td></tr>
-          <tr><td>Swap sword/bow · next offer</td><td><kbd>M</kbd></td></tr>
+          <tr><td>Swap weapon · next offer</td><td><kbd>M</kbd></td></tr>
         </table>
       </div>
     </div>
-    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick or D-pad moves, right stick turns camera, A/B jumps, X/Y attacks/casts, <b>RT/ZR uses Arcane Nova / Mending Breeze</b>, B/A interacts, Y/X eats, RB/R swaps gear, LB/L sprints. <b>Switch Pro on Windows Chrome/Edge:</b> click <b>Connect Switch Pro</b> below to wake both analog sticks!</p>
+    <p class="pad">🎮 Gamepads: with one gamepad, it plays Ash. With two, the first plays Wren. Left stick or D-pad moves, right stick turns camera, A/B jumps, X/Y attacks/casts, <b>RT/ZR uses Arcane Nova / Mending Breeze</b>, B/A interacts/mounts, Y/X eats, RB/R swaps gear, LB/L sprints. <b>Switch Pro on Windows Chrome/Edge:</b> click <b>Connect Switch Pro</b> below!</p>
     <ul class="tips">
-      <li><b>💛 Kindred Bond:</b> Stay near your sibling for +40% faster ability recharge, quicker stamina recovery, and bonus <b>Bond Strike</b> damage when you alternate hits on the same foe!</li>
-      <li><b>Ash's Mending Breeze (<kbd>N</kbd>):</b> Heals Ash &amp; Wren, restores stamina, sends a homing healing wisp to Wren from afar, and helps revive her if she falls.</li>
-      <li><b>Class Gear:</b> Chests, traders (🪙), quests, and bosses grant arcane staves/orbs for Wren and bows/blades/spears for Ash — upgraded with ore, frost crystals &amp; emberstone.</li>
-      <li>Stand on <b>both</b> stone plates at once to relight each lantern, unlock sibling memories of your parents, and gain +1 heart and stamina.</li>
-      <li>Six villages &amp; six regions: Hearth Meadows, Gloomwood, Sunscar Desert, Mirewater Fen, Rimefang Peaks, and Cinder Wastes — each with its own boss (☠).</li>
-      <li>Light campfires with 3 🪵 and 1 🪨. At a lit fire, press swap to pick a destination, then hold interact + swap to travel together. Esc opens the map &amp; memory journal.</li>
+      <li><b>5 Unique 1600×1600 Worlds:</b> 🦴 Caveman (clubs &amp; stones), 🏛️ Ancient (pyramids &amp; bronze hoplites), ⚔️ Medieval (enemy territories, rideable horses &amp; cannons), ✈️ Modern (cars, planes, highways &amp; guns), 🚀 Future (warp portals, spaceships, flying cars &amp; lasers)!</li>
+      <li><b>Stage Progression:</b> Light all <b>3 Beacons</b> together → complete the <b>Stage Challenge</b> at the Arena → defeat the <b>Stage Boss (☠)</b> → step into the golden <b>Time Portal</b>!</li>
+      <li><b>Mounts &amp; Vehicles:</b> Press Interact near Medieval <b>Warhorses</b>, Modern <b>Cars</b>, or Future <b>Flying Hovercars</b> (hold Jump to soar sky-high!) to travel fast and fight on the move.</li>
+      <li><b>💛 Kindred Bond:</b> Stay near your sibling for +40% faster ability recharge, faster stamina recovery, and bonus <b>Bond Strike</b> damage when alternating hits on the same foe.</li>
     </ul>
-    <div class="row"><button id="startBtn">Start adventure</button><button id="switchBtn" class="btn2">🎮 Connect Switch Pro</button><span id="padStatus"></span><span class="hint" id="startHint">or press Enter · Esc pauses and shows the map &amp; journal</span></div>
+    <div class="row"><button id="startBtn">Start adventure</button><button id="switchBtn" class="btn2">🎮 Connect Switch Pro</button><span id="padStatus"></span><span class="hint" id="startHint">or press Enter · click any era above to jump straight in!</span></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="stageclear">
+  <div class="card">
+    <h1 id="scTitle">Stage Cleared!</h1>
+    <p class="tagline" id="scSub"></p>
+    <p class="lore" id="scLore"></p>
+    <div class="row" style="justify-content:center">
+      <button id="nextStageBtn">Enter Next Era →</button>
+      <button id="stayStageBtn" class="btn2">Keep exploring this era</button>
+    </div>
   </div>
 </div>
 
 <div class="overlay hidden" id="victory">
   <div class="card">
-    <h1>The isle is bright again</h1>
-    <p class="tagline">All eight lanterns are burning. Wren and Ash kept their parents' promise — neither walked in the dark alone.</p>
+    <h1>All Five Ages Restored!</h1>
+    <p class="tagline">From the Caveman Dawn of Flame to the Neon Singularity, Wren and Ash conquered every trial, boss, and era — never once walking in the dark alone.</p>
     <p id="vstats" class="hint"></p>
     <button id="keepBtn">Keep exploring</button>
   </div>
@@ -165,7 +180,7 @@
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 window.THREE=THREE;
-const files=['core','world','items','monsters','quests','player','hud','main'];
+const files=['stages','core','world','items','monsters','quests','player','hud','main'];
 for(const f of files){
   await new Promise((res,rej)=>{const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=res;s.onerror=()=>rej(new Error('failed to load '+f));document.body.appendChild(s);});
 }
