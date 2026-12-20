@@ -766,7 +766,9 @@ function updatePlayer(p,inp,dt){
       mt.neck.rotation.x=Math.sin(mt.stepPh)*0.12*mv;
     } else if(mt.wheels){for(const w of mt.wheels)w.rotation.x+=dt*hv*1.4;}
     updateShadow(mt.sh,mt.pos.x,mt.pos.y,mt.pos.z,mt.kind==='horse'?0.95:1.65,false);
-    p.pos.set(mt.pos.x,mt.pos.y+mt.seatY-0.75,mt.pos.z);
+    const seatY=Number.isFinite(mt.seatY)?mt.seatY:(mt.kind==='horse'?1.5:1.02);
+    const mLabel=mt.label||mt.name||'Vehicle';
+    p.pos.set(mt.pos.x,mt.pos.y+seatY-0.68,mt.pos.z);
     p.vel.set(mt.vel.x,0,mt.vel.z);
     p.facing=mt.facing;
     if(Math.abs(inp.cam)<0.01&&mag>0.1&&inp.my>-0.3)p.camYaw+=angleDiff(p.camYaw,p.facing+Math.PI)*Math.min(1,1.3*dt*mag);
@@ -779,11 +781,12 @@ function updatePlayer(p,inp,dt){
     if(p.attackT>0){p.attackT-=dt;if(!p.hitDone&&p.attackT<p.attackDur*0.55){p.hitDone=true;doHit(p);}}
     if(inp.swapPressed&&p.weapons.length>1){p.wi=(p.wi+1)%p.weapons.length;equip(p);const w=p.weapons[p.wi];toast(p,`Equipped ${wName(w.id,w.lvl)}`,1.4);}
     if(inp.eatPressed)eat(p);
-    p.prompt=`<b>${keyLabel(p,'interact')}</b> Dismount ${mt.label}${mt.hover?` · hold <b>${keyLabel(p,'jump')}</b> to fly higher`:''}`;
+    p.prompt=`<b>${keyLabel(p,'interact')}</b> Dismount ${mLabel}${mt.hover?` · hold <b>${keyLabel(p,'jump')}</b> to fly higher`:''}`;
     if(inp.interactPressed){
       const sx=mt.pos.x+Math.cos(mt.facing)*2.4,sz=mt.pos.z-Math.sin(mt.facing)*2.4;
       p.pos.set(sx,Math.max(heightAt(sx,sz),WATER),sz);p.vel.set(0,0,0);p.onGround=true;
-      mt.rider=null;p.mount=null;toast(p,`Dismounted ${mt.label}`,1.2);
+      if(mt.hover){mt.hoverAlt=1.2;mt.pos.y=Math.max(heightAt(mt.pos.x,mt.pos.z),WATER+0.4)+1.2;}
+      mt.vel.set(0,0,0);mt.rider=null;p.mount=null;toast(p,`Dismounted ${mLabel}`,1.2);
     }
     return;
   }
@@ -895,8 +898,9 @@ function updatePlayer(p,inp,dt){
     else if(chest){prompt=`<b>${keyLabel(p,'interact')}</b> Open chest`;if(inp.interactPressed)openChest(p,chest);}
     else if(mt){
       const verb=mt.kind==='horse'?'🐎 Ride':mt.kind==='hovercar'?'🛸 Pilot':'🚗 Drive';
-      prompt=`<b>${keyLabel(p,'interact')}</b> ${verb} ${mt.label}`;
-      if(inp.interactPressed){p.mount=mt;mt.rider=p;p.glide=false;toast(p,`${verb} ${mt.label}!`,1.8);}
+      const mLabel=mt.label||mt.name||'Vehicle';
+      prompt=`<b>${keyLabel(p,'interact')}</b> ${verb} ${mLabel}`;
+      if(inp.interactPressed){p.mount=mt;mt.rider=p;p.glide=false;toast(p,`${verb} ${mLabel}!`,1.8);}
     }
     else for(const c of campfires){if(Math.abs(c.x-p.pos.x)>8||Math.abs(c.z-p.pos.z)>8)continue;const d=Math.hypot(c.x-p.pos.x,c.z-p.pos.z);
       if(d<7&&!c.found){c.found=true;if(!c.lit)toast(p,`An unlit campfire. Light it with ${FIRE_WOOD} 🪵 wood and ${FIRE_FLINT} 🪨 flint to make it your save point.`,3.4);}
@@ -1325,10 +1329,12 @@ function animPlayer(p,dt,t){
 }
 function updateCam(p,cam,dt,snap){
   const tx=p.pos.x,ty=p.pos.y+1.5,tz=p.pos.z,dist=p.state==='mount'?11.5:p.state==='glide'?11:8.5,pit=p.camPitch;
+  if(!Number.isFinite(tx)||!Number.isFinite(ty)||!Number.isFinite(tz))return;
   let cx=tx+Math.sin(p.camYaw)*dist*Math.cos(pit),cz=tz+Math.cos(p.camYaw)*dist*Math.cos(pit),cy=ty+dist*Math.sin(pit);
   for(let s=0.2;s<=1.001;s+=0.1){const x=lerp(tx,cx,s),y=lerp(ty,cy,s),z=lerp(tz,cz,s);if(heightAt(x,z)+0.5>y){const b=Math.max(0.15,s-0.1);cx=lerp(tx,cx,b);cy=lerp(ty,cy,b);cz=lerp(tz,cz,b);break;}}
   cy=Math.max(cy,heightAt(cx,cz)+0.8,WATER+0.6);
-  const k=snap?1:1-Math.exp(-10*dt);
-  cam.position.set(lerp(cam.position.x,cx,k),lerp(cam.position.y,cy,k),lerp(cam.position.z,cz,k));
+  const badCam=!Number.isFinite(cam.position.x)||!Number.isFinite(cam.position.y)||!Number.isFinite(cam.position.z);
+  const k=(snap||badCam)?1:1-Math.exp(-10*dt);
+  cam.position.set(badCam?cx:lerp(cam.position.x,cx,k),badCam?cy:lerp(cam.position.y,cy,k),badCam?cz:lerp(cam.position.z,cz,k));
   cam.lookAt(tx,ty,tz);
 }

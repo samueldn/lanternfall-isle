@@ -63,15 +63,15 @@ function makeHorseModel(coatCol){
 
 function makeCarModel(col,isHover=false){
   const g=new THREE.Group();g.rotation.order='YXZ';
-  const paint=MS(col,0.24,0.68),glass=MS(isHover?0x22e8ff:0x9bd4f0,0.12,0.4,{transparent:true,opacity:0.75});
+  const paint=MS(col,0.24,0.68),glass=MS(isHover?0x4ff6ff:0x9bd4f0,0.12,0.4,{transparent:true,opacity:0.35,depthWrite:false});
   const dark=MS(0x1f232c,0.75,0.25),chrome=MS(0xd8e0ea,0.2,0.88);
   const add=(geo,mat,x,y,z,par=g,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);par.add(m);return m;};
   const body=new THREE.Group();body.position.y=isHover?0.82:0.56;g.add(body);
   if(isHover){
-    // Sleek neon hovercar / flying car
+    // Sleek neon hovercar / flying car with translucent canopy
     add(new THREE.BoxGeometry(1.72,0.46,3.45),paint,0,0,0,body);
     add(new THREE.BoxGeometry(1.42,0.28,1.25),paint,0,0.12,1.15,body,0.14);
-    add(new THREE.BoxGeometry(1.42,0.44,1.55),glass,0,0.42,-0.18,body);
+    add(new THREE.BoxGeometry(1.46,0.46,1.65),glass,0,0.44,-0.12,body);
     // Neon trim rails & glowing hover thrusters
     const neon=MG(0x4ff6ff),mag=MG(0xff44cc);
     for(const sx of [-0.9,0.9]){
@@ -85,12 +85,16 @@ function makeCarModel(col,isHover=false){
     add(new THREE.BoxGeometry(1.3,0.14,0.1),mag,0,0.06,-1.76,body);
     return {g,body,wheels:[],legs:[]};
   }
-  // Modern car / off-road cruiser
-  add(new THREE.BoxGeometry(1.75,0.62,3.4),paint,0,0.14,0,body);
-  add(new THREE.BoxGeometry(1.52,0.58,1.7),paint,0,0.68,-0.22,body);
-  add(new THREE.BoxGeometry(1.42,0.42,1.76),glass,0,0.68,-0.22,body);
-  add(new THREE.BoxGeometry(1.82,0.18,0.22),chrome,0,-0.06,1.72,body);
-  add(new THREE.BoxGeometry(1.82,0.18,0.22),chrome,0,-0.06,-1.72,body);
+  // Modern open-top cruiser car so the seated driver is clearly visible
+  add(new THREE.BoxGeometry(1.78,0.58,3.42),paint,0,0.12,0,body);
+  add(new THREE.BoxGeometry(1.48,0.16,1.35),dark,0,0.34,-0.1,body); // seat interior
+  add(new THREE.BoxGeometry(1.56,0.48,0.12),glass,0,0.62,0.62,body,-0.32); // angled windshield
+  add(new THREE.BoxGeometry(1.62,0.08,0.12),chrome,0,0.86,0.54,body); // windshield frame
+  for(const sx of [-0.76,0.76])add(new THREE.BoxGeometry(0.08,0.48,0.1),chrome,sx,0.62,0.58,body,-0.32);
+  add(new THREE.BoxGeometry(1.62,0.08,0.1),chrome,0,0.84,-0.92,body); // rear rollbar
+  for(const sx of [-0.76,0.76])add(new THREE.BoxGeometry(0.08,0.46,0.1),chrome,sx,0.62,-0.92,body);
+  add(new THREE.BoxGeometry(1.84,0.18,0.22),chrome,0,-0.06,1.72,body);
+  add(new THREE.BoxGeometry(1.84,0.18,0.22),chrome,0,-0.06,-1.72,body);
   for(const sx of [-0.56,0.56]){
     add(new THREE.BoxGeometry(0.32,0.16,0.08),MG(0xfff4c2),sx,0.2,1.72,body);
     add(new THREE.BoxGeometry(0.32,0.14,0.08),MG(0xff3838),sx,0.2,-1.72,body);
@@ -438,7 +442,7 @@ function buildWorldStage(st){
       const y=heightAt(sp.x,sp.z),hm=makeHorseModel(hCols[idx%hCols.length]);
       hm.g.position.set(sp.x,y,sp.z);worldGroup.add(hm.g);
       const sh=makeShadow(0.95);updateShadow(sh,sp.x,y,sp.z,0.95,false);
-      mounts.push({kind:'horse',name:'Warhorse',speed:19.5,jumpV:12.5,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...hm});
+      mounts.push({kind:'horse',name:'Warhorse',label:'Warhorse',seatY:1.5,speed:19.5,jumpV:12.5,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...hm});
     });
   }
 
@@ -451,7 +455,7 @@ function buildWorldStage(st){
       const y=heightAt(sp.x,sp.z),cm=makeCarModel(cCols[idx%cCols.length],false);
       cm.g.position.set(sp.x,y,sp.z);worldGroup.add(cm.g);
       const sh=makeShadow(1.65);updateShadow(sh,sp.x,y,sp.z,1.65,false);
-      mounts.push({kind:'car',name:'Cruiser Car',speed:24.5,jumpV:7.5,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...cm});
+      mounts.push({kind:'car',name:'Cruiser Car',label:'Cruiser Car',seatY:0.98,speed:24.5,jumpV:7.5,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...cm});
     });
     // Cruising traffic cars on paved highway ring r=265
     for(let i=0;i<14;i++){
@@ -471,7 +475,7 @@ function buildWorldStage(st){
       const y=heightAt(sp.x,sp.z),cm=makeCarModel(fCols[idx%fCols.length],true);
       cm.g.position.set(sp.x,y,sp.z);worldGroup.add(cm.g);
       const sh=makeShadow(1.65);updateShadow(sh,sp.x,y,sp.z,1.65,false);
-      mounts.push({kind:'hovercar',name:'Flying Hovercar',speed:28.5,jumpV:14,hover:true,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...cm});
+      mounts.push({kind:'hovercar',name:'Flying Hovercar',label:'Flying Hovercar',seatY:1.05,speed:28.5,jumpV:14,hover:true,rider:null,pos:new THREE.Vector3(sp.x,y,sp.z),vel:new THREE.Vector3(),facing:rand()*TAU,walkP:0,sh,...cm});
     });
     // Flying cars zipping along elevated sky-lanes
     for(let i=0;i<18;i++){
